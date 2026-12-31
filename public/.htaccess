@@ -5,6 +5,11 @@
 
     RewriteEngine On
 
+    # Redirect The Former Production Domain (Keep ACME Challenges Reachable)...
+    RewriteCond %{HTTP_HOST} ^l12cv\.chang180backend\.com$ [NC]
+    RewriteCond %{REQUEST_URI} !^/\.well-known/
+    RewriteRule ^ https://laravelcv.chang180backend.com%{REQUEST_URI} [R=301,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
