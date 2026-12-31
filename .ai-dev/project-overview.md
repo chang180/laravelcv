@@ -1,8 +1,8 @@
-# L13CV 專案總覽
+# LaravelCV 專案總覽
 
 ## 專案簡介
 
-L13CV 是一個基於 Laravel 的個人履歷和作品集平台，讓使用者能夠輕鬆建立和分享專業履歷以及展示專案作品。這是一個現代化的全端應用程式，使用 Livewire 提供互動式用戶體驗。
+LaravelCV 是一個基於 Laravel 的個人履歷和作品集平台，讓使用者能夠輕鬆建立和分享專業履歷以及展示專案作品。這是一個現代化的全端應用程式，使用 Livewire 提供互動式用戶體驗。
 
 ## 技術架構
 
@@ -60,7 +60,7 @@ L13CV 是一個基於 Laravel 的個人履歷和作品集平台，讓使用者�
 ## 專案結構
 
 ```
-l12cv/
+laravelcv/
 ├── app/
 │   ├── Http/Controllers/     # HTTP 控制器
 │   ├── Livewire/            # Livewire 元件

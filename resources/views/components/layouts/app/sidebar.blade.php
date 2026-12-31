@@ -15,7 +15,7 @@
                     <i class="fas fa-file-alt text-white text-lg"></i>
                 </div>
                 <div class="flex flex-col">
-                    <span class="font-bold text-lg text-zinc-900 dark:text-zinc-100">{{ strtoupper(config('app.name')) }}</span>
+                    <span class="font-bold text-lg text-zinc-900 dark:text-zinc-100">{{ config('app.name') }}</span>
                     <span class="text-xs text-zinc-500 dark:text-zinc-400">履歷管理系統</span>
                 </div>
             </div>

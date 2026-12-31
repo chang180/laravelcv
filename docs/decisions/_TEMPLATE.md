@@ -1,7 +1,7 @@
 # Decision: （一句決策）
 
 **Date**：2026-05-20  
-**Repo**：`chang180/l12cv`
+**Repo**：`chang180/laravelcv`
 
 ## Why
 

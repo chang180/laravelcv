@@ -113,7 +113,7 @@ class ResumeDocxController extends Controller
         }
 
         $section->addTextBreak();
-        $section->addText('此履歷由 L13CV 履歷平台生成於 '.now()->format('Y年m月d日'), ['size' => 8, 'color' => '999999']);
+        $section->addText('此履歷由 LaravelCV 履歷平台生成於 '.now()->format('Y年m月d日'), ['size' => 8, 'color' => '999999']);
     }
 
     private function writeProjects(Section $section, Resume $resume): void

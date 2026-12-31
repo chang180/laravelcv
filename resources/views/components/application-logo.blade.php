@@ -1,1 +1,1 @@
-<img src="{{ asset('images/l12cv-preview.webp') }}" alt="L13CV Logo" {{ $attributes }} />
+<img src="{{ asset('images/laravelcv-preview.webp') }}" alt="LaravelCV Logo" {{ $attributes }} />

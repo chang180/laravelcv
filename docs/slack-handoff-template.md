@@ -9,13 +9,13 @@
 **發至 `#10-proj-l12cv`。勿 @ 任何 bot。**
 
 ```text
-[status] chang180/l12cv · main
+[status] chang180/laravelcv · main
 
 Phase: bootstrap | planning | implementation | review | done
 Tasks: T-001 in_progress
 PR: n/a
 Blocked: 無
-SoT: https://github.com/chang180/l12cv/blob/main/docs/progress.md
+SoT: https://github.com/chang180/laravelcv/blob/main/docs/progress.md
 
 （本專案預設本機編排；不在此頻道 @ bot 派工。）
 ```
@@ -34,8 +34,8 @@ SoT: https://github.com/chang180/l12cv/blob/main/docs/progress.md
 ```text
 📌 Channel Charter — #10-proj-l12cv（v4）
 
-Repo: chang180/l12cv
-用途: l12cv — 進度看板 + 需求討論（本機編排）
+Repo: chang180/laravelcv
+用途: laravelcv — 進度看板 + 需求討論（本機編排）
 
 標籤: [feature] [bug] [release] [ux] [infra] · [status] [decision]
 編排: Cursor IDE 本機；Slack 不預設 [handoff] execute
@@ -60,8 +60,8 @@ Repo: chang180/l12cv
 ```text
 [status-thread]
 
-本串為 l12cv 進度鏡像專用。之後 [status] 請回覆在本串。
-SoT: docs/progress.md · Repo: chang180/l12cv
+本串為 laravelcv 進度鏡像專用。之後 [status] 請回覆在本串。
+SoT: docs/progress.md · Repo: chang180/laravelcv
 ```
 
 → Pin → `thread_ts` 寫入 `docs/progress.md`。

@@ -30,7 +30,7 @@ Cloud Agent **未指定時可能用日文或英文**。Slack 指派請加：**`R
 
 task: T1
 status: ready_for_review
-pr: https://github.com/chang180/l12cv/pull/NNN
+pr: https://github.com/chang180/laravelcv/pull/NNN
 artifact: docs/agent-handoff/artifacts/v2/codex-deliverable.md
 notes: （可選，一句繁中）
 ```

@@ -8,17 +8,17 @@ it('declares the correct GitHub repo in CLAUDE.md project identity', function ()
     $contents = File::get(base_path('CLAUDE.md'));
 
     expect($contents)
-        ->toContain('chang180/l12cv')
+        ->toContain('chang180/laravelcv')
         ->toContain('非 chang180/chang180')
         ->toContain('#10-proj-l12cv')
         ->toContain('C0B47UBS2HH');
 });
 
-it('keeps orchestrator docs bound to chang180/l12cv and the product Slack channel', function () {
+it('keeps orchestrator docs bound to chang180/laravelcv and the product Slack channel', function () {
     $bindings = [
-        'docs/progress.md' => ['chang180/l12cv', '#10-proj-l12cv', 'C0B47UBS2HH'],
-        '.cursor/rules/orchestrator.mdc' => ['chang180/l12cv', '#10-proj-l12cv', 'C0B47UBS2HH'],
-        'docs/agent-handoff/README.md' => ['chang180/l12cv', '#10-proj-l12cv'],
+        'docs/progress.md' => ['chang180/laravelcv', '#10-proj-l12cv', 'C0B47UBS2HH'],
+        '.cursor/rules/orchestrator.mdc' => ['chang180/laravelcv', '#10-proj-l12cv', 'C0B47UBS2HH'],
+        'docs/agent-handoff/README.md' => ['chang180/laravelcv', '#10-proj-l12cv'],
     ];
 
     foreach ($bindings as $file => $needles) {

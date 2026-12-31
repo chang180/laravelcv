@@ -87,10 +87,10 @@ test('public resume portfolio project and pdf pages render with seeded content',
 
     $project = Project::create([
         'user_id' => $user->id,
-        'title' => 'L13CV 驗證作品',
+        'title' => 'LaravelCV 驗證作品',
         'description' => '用於升級後 walkthrough 的公開作品集項目。',
         'url' => 'https://example.com/demo',
-        'github_url' => 'https://github.com/example/l13cv',
+        'github_url' => 'https://github.com/example/laravelcv',
         'technologies' => ['Laravel', 'Livewire', 'Tailwind'],
         'tags' => ['SaaS', '後台系統'],
         'media_type' => 'audio',
@@ -116,7 +116,7 @@ test('public resume portfolio project and pdf pages render with seeded content',
         ->assertSee('data-resume-template="modern"', false)
         ->assertSee('Test User 的履歷')
         ->assertSee('專案經驗')
-        ->assertSee('L13CV 驗證作品')
+        ->assertSee('LaravelCV 驗證作品')
         ->assertSee('查看完整作品集')
         ->assertSee('#SaaS')
         ->assertSee('列印')
@@ -131,7 +131,7 @@ test('public resume portfolio project and pdf pages render with seeded content',
 
     $this->get('/p/test-user')
         ->assertOk()
-        ->assertSee('L13CV 驗證作品')
+        ->assertSee('LaravelCV 驗證作品')
         ->assertSee('無關作品')
         ->assertSee('搜尋作品名稱、描述、技術或標籤')
         ->assertSee('音訊展示')
@@ -142,20 +142,20 @@ test('public resume portfolio project and pdf pages render with seeded content',
     $this->get('/p/test-user?q=Livewire')
         ->assertOk()
         ->assertSee('找到 1 個符合條件的作品')
-        ->assertSee('L13CV 驗證作品')
+        ->assertSee('LaravelCV 驗證作品')
         ->assertDontSee('無關作品');
 
     $this->get('/p/test-user?category='.urlencode('網站平台').'&tag=SaaS')
         ->assertOk()
         ->assertSee('找到 1 個符合條件的作品')
-        ->assertSee('L13CV 驗證作品')
+        ->assertSee('LaravelCV 驗證作品')
         ->assertSee('#SaaS')
         ->assertDontSee('無關作品');
 
     $this->get('/p/test-user?q='.urlencode('不存在的作品'))
         ->assertOk()
         ->assertSee('沒有符合條件的作品')
-        ->assertDontSee('L13CV 驗證作品')
+        ->assertDontSee('LaravelCV 驗證作品')
         ->assertDontSee('無關作品');
 
     $this->get("/p/test-user/project/{$project->id}")

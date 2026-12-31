@@ -5,7 +5,7 @@
 ## Context
 
 - 相關規格：（連 `docs/plan.md` 章節或 issue URL）
-- **Repo**：`chang180/l12cv`
+- **Repo**：`chang180/laravelcv`
 - **Branch**：`main` | `feature/...`
 
 ## Executor

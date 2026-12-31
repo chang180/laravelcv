@@ -14,12 +14,12 @@
 | 變數 | 來源 | 範例 |
 |------|------|------|
 | `GITHUB_OWNER` | `gh repo view --json owner` | `chang180` |
-| `GITHUB_REPO` | `gh repo view --json name` | `l12cv` |
-| `GITHUB_FULL_REPO` | `owner/repo` | `chang180/l12cv` |
+| `GITHUB_REPO` | `gh repo view --json name` | `laravelcv` |
+| `GITHUB_FULL_REPO` | `owner/repo` | `chang180/laravelcv` |
 | `SLACK_WORKSPACE` | 使用者或 MCP | `devstream-core` |
 | `SLACK_PROJECT_CHANNEL` | `slack_search_channels` | `10-proj-l12cv` |
 | `SLACK_PROJECT_CHANNEL_ID` | 搜尋結果 | `C0B47UBS2HH` |
-| `PRODUCT_NAME` | 使用者 | `l12cv` |
+| `PRODUCT_NAME` | 使用者 | `laravelcv` |
 | `DATE` | 今天 ISO | `2026-05-20` |
 
 **禁止**在模板留未替換的 `{{...}}`。勿寫死其他專案的 repo / channel ID。

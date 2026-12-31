@@ -10,6 +10,6 @@
 | `tasks/` | 每次 handoff 任務（編排時建立） |
 | `artifacts/` | 交付物（可選） |
 
-**Repo**：`chang180/l12cv` · **Slack**：`#10-proj-l12cv`
+**Repo**：`chang180/laravelcv` · **Slack**：`#10-proj-l12cv`
 
 Skill 精簡版：`.cursor/skills/ai-orchestrator/handoff-protocol.md`

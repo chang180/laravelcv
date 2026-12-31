@@ -21,7 +21,7 @@
                     </div>
                     
                     <h1 class="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold bg-gradient-to-r from-slate-900 to-slate-600 dark:from-slate-100 dark:to-slate-400 bg-clip-text text-transparent mb-4 sm:mb-6 px-4">
-                        {{ strtoupper(config('app.name')) }}
+                        {{ config('app.name') }}
                     </h1>
                     
                     <p class="text-lg sm:text-xl md:text-2xl text-slate-600 dark:text-slate-300 mb-3 sm:mb-4 max-w-3xl mx-auto px-4">
@@ -155,7 +155,7 @@
         <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-slate-200/50 dark:border-slate-700/50">
             <div class="text-center space-y-4">
                 <div class="flex justify-center space-x-6">
-                    <a href="https://github.com/chang180/l12cv" target="_blank" 
+                    <a href="https://github.com/chang180/laravelcv" target="_blank" 
                        class="group flex items-center space-x-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-colors duration-300">
                         <i class="fab fa-github text-xl group-hover:scale-110 transition-transform duration-300"></i>
                         <span class="text-sm font-medium">GitHub 倉庫</span>

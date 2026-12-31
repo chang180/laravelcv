@@ -1,4 +1,4 @@
-# L13CV 開發指南
+# LaravelCV 開發指南
 
 ## 開發環境設定
 
@@ -13,7 +13,7 @@
 1. **複製專案**
 ```bash
 git clone <repository-url>
-cd l12cv
+cd laravelcv
 ```
 
 2. **安裝 PHP 依賴**
@@ -55,7 +55,7 @@ npm run dev
 
 ### 核心目錄結構
 ```
-l12cv/
+laravelcv/
 ├── app/
 │   ├── Console/Commands/          # Artisan 命令
 │   ├── Http/Controllers/          # HTTP 控制器

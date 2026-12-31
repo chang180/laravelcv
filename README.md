@@ -1,6 +1,6 @@
-# L13CV
+# LaravelCV
 
-L13CV 是一個以 Laravel、Livewire、Volt 和 Flux UI 建立的個人履歷與作品集平台。使用者可以建立履歷、管理作品集、公開分享個人展示頁，並追蹤履歷與作品瀏覽統計。
+LaravelCV 是一個以 Laravel、Livewire、Volt 和 Flux UI 建立的個人履歷與作品集平台。使用者可以建立履歷、管理作品集、公開分享個人展示頁，並追蹤履歷與作品瀏覽統計。
 
 ## 主要功能
 
@@ -62,7 +62,7 @@ php artisan serve
 npm run dev
 ```
 
-若使用 Laravel Herd，本機網址為 `https://l12cv.test`。
+若使用 Laravel Herd，本機網址為 `https://laravelcv.test`。
 
 ## Testing
 

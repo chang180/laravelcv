@@ -39,7 +39,7 @@ Reply in Traditional Chinese (zh-TW).
 <@EXECUTOR_ID> Reply in Traditional Chinese (zh-TW).
 
 You are the coding agent. Do exactly:
-1. Repo: chang180/l12cv, branch: test/agent-handoff-v2
+1. Repo: chang180/laravelcv, branch: test/agent-handoff-v2
 2. Create ONLY: docs/agent-handoff/artifacts/v2/xxx-deliverable.md (see task file)
 3. Push; open PR with BASE branch test/agent-handoff-v2 (NOT main)
 4. Post handoff-complete in this thread; notes must say: 已完成，請通知 Cursor IDE 編排者複審。

@@ -22,7 +22,7 @@ notes: 已完成，請通知 Cursor IDE 編排者複審。
 ## 複審
 
 ```bash
-gh pr list --repo chang180/l12cv --state open
+gh pr list --repo chang180/laravelcv --state open
 gh pr diff <num>
 # slack_read_thread channel_id=C0B47UBS2HH message_ts=<parent_ts>
 ```

@@ -1,6 +1,6 @@
 # Workflow v4 — 本機優先、Slack 控進度
 
-**Repo**：`chang180/l12cv`  
+**Repo**：`chang180/laravelcv`  
 **Slack 產品頻道**：`#10-proj-l12cv`（`C0B47UBS2HH`）  
 **Bootstrap**：2026-05-20 · skill `ai-orchestrator` v4
 
