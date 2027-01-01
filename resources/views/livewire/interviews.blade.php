@@ -11,9 +11,9 @@
 
     @if (! $hasAi)
         <div class="mt-8 max-w-2xl border-t-2 border-ink pt-5">
-            <h2 class="text-xl font-bold">先連接你的 AI 服務</h2>
-            <p class="mt-2 text-muted">提問功能由你自己的 AI 帳號回答。連接之前，公開履歷上不會出現任何提問的畫面。</p>
-            <div class="mt-5"><flux:button variant="primary" :href="route('settings.ai')" wire:navigate>前往設定</flux:button></div>
+            <h2 class="text-xl font-bold">先設定網站使用的 AI 服務</h2>
+            <p class="mt-2 text-muted">面試官在你的網站上提問，所以網站要能自己呼叫 AI，需要一組 API 金鑰。在 Claude 或 ChatGPT 加入的連接器是讓它們來修改履歷，不能用來回答提問。設定之前，公開履歷上不會出現提問區。</p>
+            <div class="mt-5"><flux:button variant="primary" :href="route('settings.ai').'#ai-service'" wire:navigate>設定 AI 服務</flux:button></div>
         </div>
     @else
         <div class="mt-8 max-w-2xl">

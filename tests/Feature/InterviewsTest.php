@@ -117,7 +117,7 @@ test('可以切換提問方式，未連接 AI 時只顯示設定說明', functio
         ->set('mode', 'anything')->assertHasErrors('mode');
     expect($user->fresh()->interview_mode)->toBe(InterviewMode::Off);
 
-    Livewire::actingAs(User::factory()->create())->test(Interviews::class)->assertSee('先連接你的 AI 服務')->assertDontSee('先了解職缺再提問');
+    Livewire::actingAs(User::factory()->create())->test(Interviews::class)->assertSee('先設定網站使用的 AI 服務')->assertDontSee('先了解職缺再提問');
 });
 
 test('別人的訪談記錄看不到也動不了', function (string $action) {
