@@ -24,9 +24,13 @@ class Interviews extends Component
 {
     use WithPagination;
 
+    public const QUESTION_LIMITS = [10, 20, 30, 50];
+
     public const THANKS_DAYS = [3, 7, 14, 30];
 
     public string $mode = '';
+
+    public int $questionsPerInterview = 20;
 
     public string $thanksAfterDays = '';
 
@@ -36,6 +40,7 @@ class Interviews extends Component
     public function mount(): void
     {
         $this->mode = $this->user()->interview_mode->value;
+        $this->questionsPerInterview = $this->user()->questions_per_interview;
         $this->thanksAfterDays = (string) $this->user()->thanks_after_days;
     }
 
@@ -43,6 +48,13 @@ class Interviews extends Component
     {
         $this->validate(['mode' => ['required', Rule::enum(InterviewMode::class)]]);
         $this->user()->update(['interview_mode' => $this->mode]);
+        Flux::toast('已儲存', variant: 'success');
+    }
+
+    public function updatedQuestionsPerInterview(): void
+    {
+        $this->validate(['questionsPerInterview' => ['required', Rule::in(self::QUESTION_LIMITS)]]);
+        $this->user()->update(['questions_per_interview' => $this->questionsPerInterview]);
         Flux::toast('已儲存', variant: 'success');
     }
 

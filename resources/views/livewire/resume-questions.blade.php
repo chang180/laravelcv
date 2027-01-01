@@ -76,6 +76,12 @@
             @endforeach
         </div>
 
+        @if ($limitReached)
+            <div class="mt-6 border-t pt-5">
+                <p class="max-w-[62ch] text-lg font-bold">{{ $limitReached }}</p>
+                @if ($interview->exists)<div class="mt-4"><flux:button variant="primary" wire:click="end">結束訪談</flux:button></div>@endif
+            </div>
+        @else
         <form wire:submit="send" class="mt-6 flex flex-col gap-3">
             @if ($asksVacancy)
                 <label for="interview-message" class="max-w-[62ch] text-lg font-bold">{{ $vacancyQuestion }}</label>
@@ -85,15 +91,16 @@
             <flux:textarea id="interview-message" wire:model="message" :rows="$asksVacancy && ! $interview->exists ? 5 : 2" :aria-label="$asksVacancy ? null : '想問的問題'" :placeholder="$asksVacancy ? '' : '例如：有沒有處理過金流異常？'" wire:loading.attr="readonly" wire:target="send" x-on:keydown.enter="if (! $event.shiftKey && ! $event.isComposing) { $event.preventDefault(); $el.form.requestSubmit() }" />
             <flux:error name="message" />
             <div class="flex items-center justify-between gap-4">
-                <p class="text-sm text-muted" role="status"><span wire:loading wire:target="send">{{ $asksVacancy ? '正在整理職缺資訊…' : '正在查閱履歷，約需幾秒到半分鐘…' }}</span></p>
+                <p class="text-sm text-muted" role="status"><span wire:loading wire:target="send">{{ $asksVacancy ? '正在整理職缺資訊…' : '正在查閱履歷，約需幾秒到半分鐘…' }}</span><span wire:loading.remove wire:target="send">{{ $asksVacancy ? "職缺說明還可以回覆 {$remainingVacancyReplies} 次，之後可以問 {$remainingQuestions} 題" : "還可以問 {$remainingQuestions} 題，共 {$questionLimit} 題" }}</span></p>
                 <div class="flex gap-2">
                     @if ($asksVacancy && $mode === InterviewMode::Open)<flux:button variant="ghost" wire:click="skipVacancy">先提問</flux:button>@endif
                     <flux:button type="submit" variant="primary">{{ $asksVacancy ? '送出' : '提問' }}</flux:button>
                 </div>
             </div>
         </form>
+        @endif
 
-        @if (! $asksVacancy && ! $hasAsked)
+        @if (! $limitReached && ! $asksVacancy && ! $hasAsked)
             <ul class="mt-4" wire:loading.remove wire:target="send">
                 @foreach ($suggestions as $suggestion)
                     <li class="border-t"><button type="button" x-on:click="$wire.message = @js($suggestion); $wire.send()" class="w-full cursor-pointer py-3 text-start hover:text-accent">{{ $suggestion }}</button></li>

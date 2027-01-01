@@ -27,6 +27,7 @@ use Laravel\Passport\HasApiTokens;
  * @property string $name 使用者名稱
  * @property string|null $slug 使用者唯一標識符
  * @property InterviewMode $interview_mode 公開履歷的提問方式
+ * @property int $questions_per_interview 每次訪談最多回答幾題
  * @property int|null $thanks_after_days 幾天沒有聯絡提問者就代寄感謝函；null 為不寄
  * @property string $email 電子郵件
  * @property string|null $avatar 使用者頭像路徑
@@ -64,6 +65,7 @@ class User extends Authenticatable implements OAuthenticatable
         'google_avatar',
         'google_linked_at',
         'interview_mode',
+        'questions_per_interview',
         'thanks_after_days',
     ];
 
@@ -72,6 +74,7 @@ class User extends Authenticatable implements OAuthenticatable
      */
     protected $attributes = [
         'interview_mode' => 'vacancy-first',
+        'questions_per_interview' => 20,
     ];
 
     /**

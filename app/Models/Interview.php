@@ -93,6 +93,14 @@ class Interview extends Model
     }
 
     /**
+     * @param  'vacancy'|'question'  $kind
+     */
+    public function countEntries(string $kind): int
+    {
+        return count(array_keys(array_column($this->entries, 'kind'), $kind, true));
+    }
+
+    /**
      * How many of the vacancy's requirements the résumé covers; a partial match counts for half.
      */
     public function matchPercent(): ?int
