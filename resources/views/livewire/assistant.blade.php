@@ -12,7 +12,7 @@
         <h1 class="text-3xl font-bold">AI 助理</h1>
         @if ($credential)
             <p class="text-sm text-muted">
-                {{ $credential->model }}，<a href="{{ route('settings.ai') }}" wire:navigate class="text-link">更改</a>
+                {{ $credential->model }}，<a href="{{ route('settings.ai') }}" wire:navigate class="text-link">設定</a>
                 @if ($entries)<button type="button" wire:click="clear" wire:confirm="清除對話？尚未套用的變更也會捨棄。" class="text-link ms-4 cursor-pointer">清除對話</button>@endif
             </p>
         @endif

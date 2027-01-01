@@ -33,21 +33,11 @@ class AiSettings extends Component
 
     public string $apiKey = '';
 
-    public string $model = '';
-
-    /** @var array<string, string> */
-    public array $models = [];
-
     public string $tokenName = '';
 
     public bool $tokenCanWrite = false;
 
     public ?string $newToken = null;
-
-    public function mount(): void
-    {
-        $this->model = (string) $this->user()->aiCredential?->model;
-    }
 
     public function saveKey(): void
     {
@@ -74,8 +64,8 @@ class AiSettings extends Component
             return;
         }
 
-        if ($models === []) {
-            $this->addError('apiKey', '這組金鑰沒有可以使用的模型。');
+        if (! array_key_exists($provider->model(), $models)) {
+            $this->addError('apiKey', "這組金鑰不能使用 {$provider->model()}，請確認帳號的權限。");
 
             return;
         }
@@ -85,45 +75,11 @@ class AiSettings extends Component
             'provider' => $provider,
             'secret' => $secret,
             'hint' => substr($this->apiKey, -4),
-            'model' => array_key_exists($provider->preferredModel(), $models) ? $provider->preferredModel() : array_key_first($models),
+            'model' => $provider->model(),
         ]);
 
         $this->reset('apiKey');
-        $this->models = $models;
-        $this->model = $this->user()->aiCredential()->sole()->model;
         Flux::toast('金鑰可以使用，已加密保存', variant: 'success');
-    }
-
-    public function loadModels(): void
-    {
-        $credential = $this->user()->aiCredential()->sole();
-
-        try {
-            if ($credential->provider === AiProvider::ChatGpt) {
-                $credential = app(ChatGptAccount::class)->refreshIfNeeded($credential);
-            }
-
-            $this->models = $credential->provider->client()->models($credential->secret);
-        } catch (AiException $exception) {
-            $this->addError('model', $exception->getMessage());
-        }
-    }
-
-    /**
-     * A transcript belongs to the model that wrote it, so changing the model starts a new conversation.
-     */
-    public function saveModel(): void
-    {
-        $this->validate(['model' => ['required', Rule::in(array_keys($this->models))]], ['model.*' => '請從清單中選擇模型。']);
-
-        $credential = $this->user()->aiCredential()->sole();
-
-        if ($credential->model !== $this->model) {
-            (new AssistantSession($this->user()))->reset();
-            $credential->update(['model' => $this->model]);
-        }
-
-        Flux::toast('模型已更新', variant: 'success');
     }
 
     public function removeCredential(ChatGptAccount $chatGpt): void
@@ -133,7 +89,6 @@ class AiSettings extends Component
 
         (new AssistantSession($this->user()))->reset();
         $credential->delete();
-        $this->reset('models', 'model');
 
         Flux::toast(
             $revoked ? '已移除' : '已從這裡移除，但 OpenAI 沒有確認撤銷，請到 ChatGPT 的設定檢查已連結的應用程式。',
@@ -180,7 +135,7 @@ class AiSettings extends Component
     {
         $this->revoke($this->personalTokens()->where('id', $tokenId)->pluck('id')->all());
         $this->reset('newToken');
-        Flux::toast('權杖已撤銷', variant: 'success');
+        Flux::toast('連線密碼已停用', variant: 'success');
     }
 
     public function render(): View
