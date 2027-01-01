@@ -10,6 +10,7 @@ COMPOSER_ALLOW_SUPERUSER=1 composer install --no-interaction --prefer-dist
 if [ ! -f .env ]; then
   cp .env.example .env
   php artisan key:generate --no-interaction
+  php artisan passport:keys --no-interaction || true
 fi
 
 if ! command -v mariadbd >/dev/null; then

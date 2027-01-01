@@ -55,6 +55,9 @@ jobs:
       - name: Generate Application Key
         run: php artisan key:generate
 
+      - name: Generate OAuth Keys
+        run: php artisan passport:keys
+
       - name: Build Assets
         run: npm run build
 
