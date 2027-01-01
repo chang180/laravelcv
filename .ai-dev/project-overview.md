@@ -11,7 +11,7 @@ LaravelCV 是一個基於 Laravel 的個人履歷和作品集平台，讓使用�
 - **Laravel 13.x** - PHP 網頁框架
 - **Livewire 4.x** - 互動式前端框架
 - **Volt** - Laravel Livewire 的新語法
-- **SQLite** - 資料庫（開發環境）
+- **MySQL** - 資料庫
 - **Laravel Socialite** - Google OAuth 登入與帳號綁定
 - **Laravel Boost** - 開發工具和 MCP 伺服器
 

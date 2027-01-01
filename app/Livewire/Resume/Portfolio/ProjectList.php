@@ -3,68 +3,95 @@
 namespace App\Livewire\Resume\Portfolio;
 
 use App\Models\Project;
+use App\Models\User;
+use App\Support\CareerDocument;
+use Flux\Flux;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
+#[Layout('components.layouts.app', ['title' => '管理作品集'])]
 class ProjectList extends Component
 {
-    public $resumeId;
+    public ?int $deletingId = null;
 
-    public $projects = [];
-
-    protected $listeners = ['projectSaved' => 'refreshProjects', 'projectDeleted' => 'refreshProjects'];
-
-    public function mount($resumeId)
-    {
-        $this->resumeId = $resumeId;
-        $this->refreshProjects();
-    }
-
-    public function refreshProjects()
-    {
-        $this->projects = auth()->user()->projects()
-            ->orderBy('order')
-            ->orderBy('created_at', 'desc')
-            ->get();
-    }
-
-    public function createProject()
-    {
-        $this->dispatch('openProjectForm');
-    }
-
-    public function editProject($projectId)
-    {
-        $this->dispatch('openProjectForm', ['projectId' => $projectId]);
-    }
-
-    public function confirmDelete($projectId)
-    {
-        $this->dispatch('openDeleteModal', ['projectId' => $projectId]);
-    }
-
+    /**
+     * @param  array<int, int|string>  $projectIds
+     */
     public function reorderProjects(array $projectIds): void
     {
-        $ownedProjectIds = auth()->user()->projects()
-            ->whereIn('id', $projectIds)
-            ->pluck('id')
-            ->all();
+        $document = CareerDocument::fromUser($this->user());
+        $document->reorderProjects(array_map(strval(...), $projectIds));
+        $document->save('projects.reordered');
 
-        if (count($ownedProjectIds) !== count($projectIds)) {
-            return;
-        }
-
-        foreach (array_values($projectIds) as $index => $projectId) {
-            Project::where('user_id', auth()->id())
-                ->whereKey($projectId)
-                ->update(['order' => $index + 1]);
-        }
-
-        $this->refreshProjects();
         $this->dispatch('projectOrderSaved');
     }
 
-    public function render()
+    public function move(int $projectId, int $offset): void
     {
-        return view('livewire.resume.portfolio.project-list');
+        $ids = $this->user()->projects()->inDisplayOrder()->pluck('id')->all();
+        $from = array_search($projectId, $ids, true);
+        $to = $from === false ? -1 : $from + $offset;
+
+        if (isset($ids[$to])) {
+            [$ids[$from], $ids[$to]] = [$ids[$to], $ids[$from]];
+            $this->reorderProjects($ids);
+        }
+    }
+
+    public function togglePublished(int $projectId): void
+    {
+        $project = $this->project($projectId);
+        $document = CareerDocument::fromUser($this->user());
+        $document->saveProject(['id' => (string) $project->id, 'is_published' => ! $project->is_published]);
+        $document->save('projects.updated');
+
+        Flux::toast($project->is_published ? '已從公開作品集隱藏' : '已公開顯示', variant: 'success');
+    }
+
+    public function confirmDelete(int $projectId): void
+    {
+        $this->deletingId = $this->project($projectId)->id;
+        Flux::modal('delete-project')->show();
+    }
+
+    public function deleteProject(): void
+    {
+        $project = $this->project((int) $this->deletingId);
+        $this->user()->resume->keepCurrentState();
+
+        if ($project->thumbnail) {
+            Storage::disk('public')->delete($project->thumbnail);
+        }
+
+        $project->delete();
+        $this->user()->resume->recordVersion('projects.deleted');
+        $this->deletingId = null;
+
+        Flux::modal('delete-project')->close();
+        Flux::toast('作品已刪除', variant: 'success');
+    }
+
+    #[On('projectSaved')]
+    public function render(): View
+    {
+        return view('livewire.resume.portfolio.project-list', [
+            'user' => $this->user(),
+            'projects' => $this->user()->projects()->inDisplayOrder()->get(),
+        ]);
+    }
+
+    private function project(int $projectId): Project
+    {
+        return $this->user()->projects()->findOrFail($projectId);
+    }
+
+    private function user(): User
+    {
+        /** @var User */
+        return Auth::user();
     }
 }

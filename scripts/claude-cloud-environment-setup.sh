@@ -10,11 +10,15 @@ COMPOSER_ALLOW_SUPERUSER=1 composer install --no-interaction --prefer-dist
 if [ ! -f .env ]; then
   cp .env.example .env
   php artisan key:generate --no-interaction
+  php artisan passport:keys --no-interaction || true
 fi
 
-if [ ! -f database/database.sqlite ]; then
-  touch database/database.sqlite
+if ! command -v mariadbd >/dev/null; then
+  apt-get update && apt-get install -y mariadb-server
 fi
+
+service mariadb start
+mariadb -e "CREATE DATABASE IF NOT EXISTS laravelcv; CREATE DATABASE IF NOT EXISTS laravelcv_testing; ALTER USER 'root'@'localhost' IDENTIFIED BY '';"
 
 php artisan migrate --no-interaction --force
 

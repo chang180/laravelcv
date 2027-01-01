@@ -2,397 +2,236 @@
 
 namespace App\Livewire\Resume;
 
-use App\Models\Resume;
+use App\Models\ResumeVersion;
+use App\Models\User;
+use App\Support\CareerDocument;
 use App\Support\ResumeTemplates;
+use Flux\Flux;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
-#[Layout('components.layouts.app')]
+/**
+ * Lists such as skills are edited as one line of text and split when saved.
+ */
+#[Layout('components.layouts.app', ['title' => '編輯履歷'])]
 class Edit extends Component
 {
-    public $resumeId;
+    /** @var array<string, string> */
+    public const TABS = [
+        'basic' => '基本資料',
+        'experience' => '工作經驗',
+        'skills' => '技能',
+        'background' => '學歷、證照與語言',
+        'history' => '版本歷史',
+    ];
 
-    public $resume;
+    #[Url(as: 'tab')]
+    public string $currentTab = 'basic';
 
-    public $title;
+    public string $title = '';
 
-    public $summary;
+    public string $headline = '';
 
-    public $template = ResumeTemplates::DEFAULT;
+    public string $summary = '';
 
-    public $templateOptions = [];
+    public string $template = ResumeTemplates::DEFAULT;
 
-    public $skills = [];
+    /** @var array<string, string> */
+    public array $contact = [];
 
-    public $languages = [];
+    /** @var list<array{name: string, items: string}> */
+    public array $skills = [];
 
-    public $certifications = [];
+    /** @var list<array<string, mixed>> */
+    public array $experience = [];
 
-    public $education = [];
+    /** @var list<array<string, string>> */
+    public array $education = [];
 
-    public $experience = [];
+    /** @var list<array<string, string>> */
+    public array $certifications = [];
 
-    public $currentTab = 'basic';
+    /** @var list<array<string, string>> */
+    public array $languages = [];
 
-    public $statusMessage = '';
-
-    public int $statusMessageToken = 0;
-
-    protected $listeners = ['update-parent-summary' => 'handleParentSummaryUpdate'];
-
-    public function mount($resumeId = null)
+    public function mount(): void
     {
-        // 如果沒有提供 resumeId，則獲取當前用戶的履歷
-        if (! $resumeId) {
-            $user = Auth::user();
-            if (! $user) {
-                abort(401);
-            }
-            $this->resume = $user->resume;
-            if (! $this->resume) {
-                return redirect()->route('resume.dashboard')
-                    ->with('error', '您還沒有建立履歷');
-            }
-            $this->resumeId = $this->resume->id;
-        } else {
-            $this->resumeId = $resumeId;
-            $this->resume = Resume::findOrFail($resumeId);
-
-            // 確保當前用戶有權編輯此履歷
-            $currentUserId = Auth::id();
-            if ($this->resume->user_id !== $currentUserId) {
-                abort(403);
-            }
-        }
-
-        // 初始化表單數據
-        $this->title = $this->resume->title;
-        $this->summary = $this->resume->summary;
-        $this->template = ResumeTemplates::resolve($this->resume->template ?? null)['key'];
-        $this->templateOptions = ResumeTemplates::all();
-        $this->skills = $this->resume->skills ?? [];
-        $this->languages = $this->resume->languages ?? [];
-        $this->certifications = $this->resume->certifications ?? [];
-        $this->education = $this->resume->education ?? [];
-        $this->experience = $this->resume->experience ?? [];
+        $this->currentTab = array_key_exists($this->currentTab, self::TABS) ? $this->currentTab : 'basic';
+        $this->loadDocument();
     }
 
-    public function handleParentSummaryUpdate($content)
+    public function updateBasicInfo(): void
     {
-        $this->summary = $content;
-
-        if ($this->resume) {
-            $this->resume->update(['summary' => $this->summary]);
-            $this->resume->recordVersion('summary.autosaved');
-            $this->dispatch('auto-saved');
-        }
-    }
-
-    public function updateBasicInfo()
-    {
-        $this->validate([
-            'template' => ['required', Rule::in(ResumeTemplates::keys())],
-        ]);
-
-        $this->resume->update([
-            'title' => $this->title,
-            'summary' => $this->summary,
-            'template' => $this->template,
-        ]);
-        $this->resume->recordVersion('basic.updated');
-
-        $this->showStatus('✅ 基本資料已更新');
-    }
-
-    protected function showStatus(string $message): void
-    {
-        $this->statusMessage = $message;
-        $this->statusMessageToken++;
-        $this->dispatch('scroll-to-top');
+        $this->saveBasics('basic.updated');
+        Flux::toast('基本資料已儲存', variant: 'success');
     }
 
     public function autoSaveBasicInfo(): void
     {
-        $this->validate([
-            'template' => ['required', Rule::in(ResumeTemplates::keys())],
-        ]);
-
-        $this->resume->update([
-            'title' => $this->title,
-            'summary' => $this->summary,
-            'template' => $this->template,
-        ]);
-        $this->resume->recordVersion('basic.autosaved');
-
+        $this->saveBasics('basic.autosaved');
         $this->dispatch('auto-saved');
     }
 
-    public function addSkill()
+    public function addSkillGroup(): void
     {
-        $this->skills[] = '';
+        $this->skills[] = ['name' => '', 'items' => ''];
     }
 
-    public function removeSkill($index)
+    public function updateSkills(): void
     {
-        unset($this->skills[$index]);
-        $this->skills = array_values($this->skills);
+        $this->saveSection('skills.updated', fn (CareerDocument $document) => $document->setSkills($this->skillGroups()), '技能已儲存');
     }
 
-    public function updateSkills()
+    public function addExperience(): void
     {
-        $skills = collect($this->skills)
-            ->map(fn ($skill) => trim((string) $skill))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
-
-        $this->skills = $skills;
-
-        $this->resume->update([
-            'skills' => $skills,
-        ]);
-        $this->resume->recordVersion('skills.updated');
-
-        $this->dispatch('notify', [
-            'message' => '技能標籤已更新',
-            'type' => 'success',
-        ]);
+        array_unshift($this->experience, ['company' => '', 'position' => '', 'start_date' => '', 'end_date' => '', 'current' => false, 'description' => '', 'technologies' => '']);
     }
 
-    public function addLanguage()
+    public function updateExperience(): void
     {
-        $this->languages[] = [
-            'name' => '',
-            'level' => '基礎',
-        ];
+        $this->saveSection('experience.updated', fn (CareerDocument $document) => $document->setExperience($this->experienceEntries()), '工作經驗已儲存');
     }
 
-    public function removeLanguage($index)
+    public function addEducation(): void
     {
-        unset($this->languages[$index]);
-        $this->languages = array_values($this->languages);
+        $this->education[] = ['school' => '', 'degree' => '', 'field' => '', 'start_date' => '', 'end_date' => '', 'description' => ''];
     }
 
-    public function updateLanguages()
+    public function updateEducation(): void
     {
-        $languages = collect($this->languages)
-            ->map(fn ($language) => [
-                'name' => trim((string) ($language['name'] ?? '')),
-                'level' => trim((string) ($language['level'] ?? '')),
-            ])
-            ->filter(fn ($language) => $language['name'] !== '')
-            ->map(fn ($language) => [
-                'name' => $language['name'],
-                'level' => $language['level'] !== '' ? $language['level'] : '基礎',
-            ])
-            ->values()
-            ->all();
-
-        $this->languages = $languages;
-
-        $this->resume->update([
-            'languages' => $languages,
-        ]);
-        $this->resume->recordVersion('languages.updated');
-
-        $this->dispatch('notify', [
-            'message' => '語言能力已更新',
-            'type' => 'success',
-        ]);
+        $this->saveSection('education.updated', fn (CareerDocument $document) => $document->setEducation($this->education), '學歷已儲存');
     }
 
-    public function addCertification()
+    public function addCertification(): void
     {
-        $this->certifications[] = [
-            'name' => '',
-            'issuer' => '',
-            'issued_at' => '',
-            'url' => '',
-        ];
+        $this->certifications[] = ['name' => '', 'issuer' => '', 'issued_at' => '', 'url' => ''];
     }
 
-    public function removeCertification($index)
+    public function updateCertifications(): void
     {
-        unset($this->certifications[$index]);
-        $this->certifications = array_values($this->certifications);
+        $this->saveSection('certifications.updated', fn (CareerDocument $document) => $document->setCertifications($this->certifications), '證照已儲存');
     }
 
-    public function updateCertifications()
+    public function addLanguage(): void
     {
-        $certifications = collect($this->certifications)
-            ->map(fn ($certification) => [
-                'name' => trim((string) ($certification['name'] ?? '')),
-                'issuer' => trim((string) ($certification['issuer'] ?? '')),
-                'issued_at' => trim((string) ($certification['issued_at'] ?? '')),
-                'url' => trim((string) ($certification['url'] ?? '')),
-            ])
-            ->filter(fn ($certification) => $certification['name'] !== '')
-            ->values()
-            ->all();
-
-        $this->certifications = $certifications;
-
-        $this->resume->update([
-            'certifications' => $certifications,
-        ]);
-        $this->resume->recordVersion('certifications.updated');
-
-        $this->dispatch('notify', [
-            'message' => '證照和認證已更新',
-            'type' => 'success',
-        ]);
+        $this->languages[] = ['name' => '', 'level' => ''];
     }
 
-    public function addEducation()
+    public function updateLanguages(): void
     {
-        $this->education[] = [
-            'school' => '',
-            'degree' => '',
-            'field' => '',
-            'start_date' => '',
-            'end_date' => '',
-            'description' => '',
-        ];
-    }
-
-    public function removeEducation($index)
-    {
-        unset($this->education[$index]);
-        $this->education = array_values($this->education);
-    }
-
-    public function updateEducation()
-    {
-        $this->resume->update([
-            'education' => $this->education,
-        ]);
-        $this->resume->recordVersion('education.updated');
-
-        $this->showStatus('✅ 學歷資料已更新');
-
-        $this->dispatch('notify', [
-            'message' => '學歷資料已更新',
-            'type' => 'success',
-        ]);
-    }
-
-    public function addExperience()
-    {
-        $this->experience[] = [
-            'company' => '',
-            'position' => '',
-            'start_date' => '',
-            'end_date' => '',
-            'current' => false,
-            'description' => '',
-        ];
-    }
-
-    public function removeExperience($index)
-    {
-        unset($this->experience[$index]);
-        $this->experience = array_values($this->experience);
-    }
-
-    public function updateExperience()
-    {
-        $this->resume->update([
-            'experience' => $this->experience,
-        ]);
-        $this->resume->recordVersion('experience.updated');
-
-        $this->showStatus('✅ 工作經驗已更新');
-
-        $this->dispatch('notify', [
-            'message' => '工作經驗已更新',
-            'type' => 'success',
-        ]);
+        $this->saveSection('languages.updated', fn (CareerDocument $document) => $document->setLanguages($this->languages), '語言能力已儲存');
     }
 
     /**
-     * 檢查是否應該顯示「目前在職中」選項
-     * 只有在開始日期在最後一個工作之後時才顯示
+     * @param  'skills'|'experience'|'education'|'certifications'|'languages'  $section
      */
-    public function shouldShowCurrentOption($index)
+    public function removeEntry(string $section, int $index): void
     {
-        // 如果只有一個工作經驗，總是顯示
-        if (count($this->experience) <= 1) {
-            return true;
-        }
+        abort_unless(in_array($section, ['skills', 'experience', 'education', 'certifications', 'languages'], true), 404);
 
-        // 獲取當前工作經驗的開始日期
-        $currentStartDate = $this->experience[$index]['start_date'] ?? null;
-        if (! $currentStartDate) {
-            return true; // 如果沒有開始日期，顯示選項讓用戶填寫
-        }
+        unset($this->{$section}[$index]);
+        $this->{$section} = array_values($this->{$section});
+    }
 
-        // 找到其他工作經驗中最晚的結束日期
-        $latestEndDate = null;
-        foreach ($this->experience as $i => $exp) {
-            if ($i === $index) {
-                continue;
-            } // 跳過當前工作經驗
-
-            $endDate = $exp['end_date'] ?? null;
-            if ($endDate && (! $latestEndDate || $endDate > $latestEndDate)) {
-                $latestEndDate = $endDate;
-            }
-        }
-
-        // 如果沒有其他工作經驗的結束日期，顯示選項
-        if (! $latestEndDate) {
-            return true;
-        }
-
-        // 如果當前開始日期在最後一個工作之後，顯示選項
-        return $currentStartDate > $latestEndDate;
+    public function restoreVersion(int $versionId): void
+    {
+        $this->saveSection('restored', fn (CareerDocument $document) => $document->restoreVersion($versionId), '已還原，先前的內容也留在版本歷史');
     }
 
     /**
-     * 當工作經驗欄位更新時的處理邏輯
+     * @return Collection<int, array{version: ResumeVersion, changes: list<array<string, mixed>>, summary: string}>
      */
-    public function updatedExperience($value, $key)
+    #[Computed]
+    public function versions(): Collection
     {
-        // 檢查是否是 current 欄位被更新
-        if (str_ends_with($key, '.current')) {
-            // 提取索引
-            $index = (int) str_replace('.current', '', $key);
-
-            if ($value) {
-                // 勾選「目前在職中」時，清空結束日期
-                $this->experience[$index]['end_date'] = '';
-            } else {
-                // 取消勾選「目前在職中」時，如果結束日期為空，提供一個合理的預設值
-                if (empty($this->experience[$index]['end_date'])) {
-                    $startDate = $this->experience[$index]['start_date'] ?? null;
-                    if ($startDate) {
-                        // 設定結束日期為開始日期後 1 年（用戶可以自行修改）
-                        $endDate = date('Y-m-d', strtotime($startDate.' +1 year'));
-                        $this->experience[$index]['end_date'] = $endDate;
-                    }
-                }
-            }
-        }
-
-        // 檢查是否是 start_date 欄位被更新
-        if (str_ends_with($key, '.start_date')) {
-            // 提取索引
-            $index = (int) str_replace('.start_date', '', $key);
-
-            // 如果開始日期改變後，不應該顯示「目前在職中」選項，
-            // 但用戶已經勾選了，則自動取消勾選
-            if (! $this->shouldShowCurrentOption($index) && ($this->experience[$index]['current'] ?? false)) {
-                $this->experience[$index]['current'] = false;
-                // 取消勾選時，不清空結束日期，讓用戶可以重新填寫
-            }
-        }
+        return $this->user()->resume->history(30);
     }
 
-    public function render()
+    public function render(): View
     {
-        return view('livewire.resume.edit');
+        return view('livewire.resume.edit', [
+            'user' => $this->user(),
+            'preview' => [
+                ...CareerDocument::normalizeResume([
+                    ...$this->only(['title', 'headline', 'summary', 'template', 'contact', 'education', 'certifications', 'languages']),
+                    'skills' => $this->skillGroups(),
+                    'experience' => $this->experienceEntries(),
+                ]),
+                'projects' => CareerDocument::fromUser($this->user())->toArray()['projects'],
+            ],
+        ]);
+    }
+
+    private function saveBasics(string $event): void
+    {
+        $this->resetErrorBag();
+        $document = CareerDocument::fromUser($this->user());
+        $document->updateBasics($this->only(['title', 'headline', 'summary', 'template', 'contact']));
+        $document->save($event);
+        unset($this->versions);
+    }
+
+    /**
+     * @param  \Closure(CareerDocument): mixed  $change
+     */
+    private function saveSection(string $event, \Closure $change, string $message): void
+    {
+        $this->resetErrorBag();
+        $document = CareerDocument::fromUser($this->user());
+        $change($document);
+        $document->save($event);
+
+        $this->loadDocument(match ($event) {
+            'restored' => null,
+            default => strstr($event, '.', true),
+        });
+        unset($this->versions);
+        Flux::toast($message, variant: 'success');
+    }
+
+    /**
+     * Load saved data into the form: one section after saving it, or everything.
+     */
+    private function loadDocument(?string $section = null): void
+    {
+        $data = CareerDocument::fromUser($this->user())->toArray();
+        $data['skills'] = array_map(fn (array $group): array => [...$group, 'items' => implode('、', $group['items'])], $data['skills']);
+        $data['experience'] = array_map(fn (array $entry): array => [...$entry, 'technologies' => implode('、', $entry['technologies'])], $data['experience']);
+
+        $this->fill(Arr::except($section === null ? $data : Arr::only($data, $section), 'projects'));
+    }
+
+    /**
+     * @return list<array{name: string, items: list<string>}>
+     */
+    private function skillGroups(): array
+    {
+        return array_map(fn (array $group): array => [
+            'name' => (string) ($group['name'] ?? ''),
+            'items' => CareerDocument::splitList((string) ($group['items'] ?? '')),
+        ], array_values($this->skills));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function experienceEntries(): array
+    {
+        return array_map(fn (array $entry): array => [
+            ...$entry,
+            'technologies' => CareerDocument::splitList((string) ($entry['technologies'] ?? '')),
+        ], array_values($this->experience));
+    }
+
+    private function user(): User
+    {
+        /** @var User */
+        return Auth::user();
     }
 }

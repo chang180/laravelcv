@@ -1,6 +1,5 @@
 <?php
 
-use App\Livewire\Resume\MarkdownEditor;
 use App\Models\User;
 use App\Support\ResumeExperience;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -86,15 +85,6 @@ test('public resume hides download buttons by default but keeps print', function
         ->assertSee('print-section-header', false);
 });
 
-test('markdown editor component renders for summary field', function () {
-    Livewire\Livewire::test(MarkdownEditor::class, [
-        'content' => '測試內容',
-        'parentEvent' => 'update-parent-summary',
-    ])
-        ->assertSee('data-markdown-editor-root', false)
-        ->assertSee('markdown-editor-', false);
-});
-
 test('adding work experience renders auto-growing description textarea', function () {
     $user = User::factory()->create();
 
@@ -157,7 +147,7 @@ test('user can save work experience from resume edit page', function () {
         ->set('experience.0.description', '更新後的描述')
         ->call('updateExperience')
         ->assertHasNoErrors()
-        ->assertDispatched('notify');
+        ->assertSee('新公司');
 
     $experience = $user->resume->fresh()->experience;
 

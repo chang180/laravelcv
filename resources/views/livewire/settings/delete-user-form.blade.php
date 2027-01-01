@@ -22,47 +22,26 @@ new class extends Component {
     }
 }; ?>
 
-<section class="mt-10 space-y-6">
-    <div class="relative mb-5">
-        <flux:heading>{{ __('刪除帳號') }}</flux:heading>
-        <flux:subheading>{{ __('刪除帳號後，所有履歷與作品資料都會一併移除。') }}</flux:subheading>
+<section class="border-t pt-5">
+    <h3 class="text-lg font-bold">刪除帳號</h3>
+    <p class="mt-1 text-muted">履歷、作品集和所有版本都會永久刪除。</p>
+    <div class="mt-4">
+        <flux:modal.trigger name="confirm-user-deletion">
+            <flux:button variant="danger">刪除帳號</flux:button>
+        </flux:modal.trigger>
     </div>
 
-    <flux:modal.trigger name="confirm-user-deletion">
-        <flux:button variant="danger" x-data="" x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')">
-            {{ __('刪除帳號') }}
-        </flux:button>
-    </flux:modal.trigger>
-
-    <flux:modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable class="max-w-lg">
-        <form wire:submit="deleteUser" class="space-y-6">
-            <input
-                type="text"
-                name="username"
-                value="{{ auth()->user()->email }}"
-                autocomplete="username"
-                tabindex="-1"
-                aria-hidden="true"
-                class="sr-only"
-                readonly
-            />
-
+    <flux:modal name="confirm-user-deletion" class="max-w-lg">
+        <form wire:submit="deleteUser" class="flex flex-col gap-6">
             <div>
-                <flux:heading size="lg">{{ __('確定要刪除帳號嗎？') }}</flux:heading>
-
-                <flux:subheading>
-                    {{ __('帳號刪除後，所有資源與資料都會永久刪除。請輸入密碼確認。') }}
-                </flux:subheading>
+                <flux:heading size="lg">確定要刪除帳號？</flux:heading>
+                <flux:text class="mt-2">刪除後無法復原。請輸入密碼確認。</flux:text>
             </div>
-
-            <flux:input wire:model="password" id="password" label="{{ __('密碼') }}" type="password" name="password" autocomplete="current-password" />
-
-            <div class="flex justify-end space-x-2">
-                <flux:modal.close>
-                    <flux:button variant="filled">{{ __('取消') }}</flux:button>
-                </flux:modal.close>
-
-                <flux:button variant="danger" type="submit">{{ __('刪除帳號') }}</flux:button>
+            <input type="text" name="username" value="{{ auth()->user()->email }}" autocomplete="username" tabindex="-1" aria-hidden="true" class="sr-only" readonly>
+            <flux:input wire:model="password" type="password" label="密碼" autocomplete="current-password" />
+            <div class="flex justify-end gap-2">
+                <flux:modal.close><flux:button variant="ghost">取消</flux:button></flux:modal.close>
+                <flux:button variant="danger" type="submit">永久刪除</flux:button>
             </div>
         </form>
     </flux:modal>

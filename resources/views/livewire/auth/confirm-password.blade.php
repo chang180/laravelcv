@@ -5,7 +5,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
 
-new #[Layout('components.layouts.auth')] class extends Component {
+new #[Layout('components.layouts.auth', ['title' => '確認密碼'])] class extends Component {
     public string $password = '';
 
     /**
@@ -28,32 +28,14 @@ new #[Layout('components.layouts.auth')] class extends Component {
 
         session(['auth.password_confirmed_at' => time()]);
 
-        $this->redirectIntended(default: route('resume.dashboard', absolute: false), navigate: true);
+        $this->redirectIntended(default: route('resume.dashboard', absolute: false));
     }
 }; ?>
 
-<div class="flex flex-col gap-6">
-    <x-auth-header
-        title="確認密碼"
-        description="這是受保護的操作區域，請先確認您的密碼。"
-    />
-
-    <!-- Session Status -->
-    <x-auth-session-status class="text-center" :status="session('status')" />
-
-    <form wire:submit="confirmPassword" class="flex flex-col gap-6">
-        <!-- 密碼 -->
-        <flux:input
-            wire:model="password"
-            id="password"
-            label="{{ __('密碼') }}"
-            type="password"
-            name="password"
-            required
-            autocomplete="new-password"
-            placeholder="請輸入密碼"
-        />
-
-        <flux:button variant="primary" type="submit" class="w-full">{{ __('確認') }}</flux:button>
+<div class="flex flex-col gap-8">
+    <x-auth-header title="確認密碼" description="繼續之前，請先輸入密碼。" />
+    <form wire:submit="confirmPassword" class="flex flex-col gap-5">
+        <flux:input wire:model="password" type="password" label="密碼" required autofocus autocomplete="current-password" viewable />
+        <flux:button variant="primary" type="submit" class="w-full">確認</flux:button>
     </form>
 </div>

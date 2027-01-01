@@ -1,9 +1,8 @@
-@props([
-    'title',
-    'description',
-])
+@props(['title', 'description' => null])
 
-<div class="flex w-full flex-col gap-2 text-center">
-    <h1 class="text-xl font-medium dark:text-zinc-200">{{ $title }}</h1>
-    <p class="text-center text-sm dark:text-zinc-400">{{ $description }}</p>
+<div class="flex flex-col gap-2">
+    <h1 class="text-3xl font-bold">{{ $title }}</h1>
+    @if ($description)
+        <p class="text-muted">{{ $description }}</p>
+    @endif
 </div>

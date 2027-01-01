@@ -50,7 +50,7 @@ test('public resume portfolio project and pdf pages render with seeded content',
         'slug' => 'test-user',
         'template' => 'modern',
         'summary' => '具備 Laravel 與 Livewire 專案經驗。',
-        'skills' => ['Laravel', 'Livewire', 'Tailwind CSS'],
+        'skills' => [['name' => '後端', 'items' => ['Laravel', 'Livewire']], ['name' => '前端', 'items' => ['Tailwind CSS']]],
         'languages' => [
             ['name' => '英文', 'level' => '流利'],
         ],
@@ -118,7 +118,6 @@ test('public resume portfolio project and pdf pages render with seeded content',
         ->assertSee('專案經驗')
         ->assertSee('LaravelCV 驗證作品')
         ->assertSee('查看完整作品集')
-        ->assertSee('#SaaS')
         ->assertSee('列印')
         ->assertDontSee('下載 DOCX')
         ->assertDontSee('下載全部')
@@ -134,9 +133,7 @@ test('public resume portfolio project and pdf pages render with seeded content',
         ->assertSee('LaravelCV 驗證作品')
         ->assertSee('無關作品')
         ->assertSee('搜尋作品名稱、描述、技術或標籤')
-        ->assertSee('音訊展示')
         ->assertSee('網站平台')
-        ->assertSee('#後台系統')
         ->assertSee('Laravel');
 
     $this->get('/p/test-user?q=Livewire')

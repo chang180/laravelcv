@@ -10,7 +10,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Volt\Component;
 
-new #[Layout('components.layouts.auth')] class extends Component {
+new #[Layout('components.layouts.auth', ['title' => '重設密碼'])] class extends Component {
     #[Locked]
     public string $token = '';
     public string $email = '';
@@ -69,52 +69,12 @@ new #[Layout('components.layouts.auth')] class extends Component {
     }
 }; ?>
 
-<div class="flex flex-col gap-6">
-    <x-auth-header title="重設密碼" description="請輸入新的登入密碼" />
-
-    <!-- Session Status -->
-    <x-auth-session-status class="text-center" :status="session('status')" />
-
-    <form wire:submit="resetPassword" class="flex flex-col gap-6">
-        <!-- 電子郵件 -->
-        <flux:input
-            wire:model="email"
-            id="email"
-            label="{{ __('電子郵件') }}"
-            type="email"
-            name="email"
-            required
-            autocomplete="email"
-        />
-
-        <!-- 密碼 -->
-        <flux:input
-            wire:model="password"
-            id="password"
-            label="{{ __('新密碼') }}"
-            type="password"
-            name="password"
-            required
-            autocomplete="new-password"
-            placeholder="請輸入新密碼"
-        />
-
-        <!-- 確認密碼 -->
-        <flux:input
-            wire:model="password_confirmation"
-            id="password_confirmation"
-            label="{{ __('確認新密碼') }}"
-            type="password"
-            name="password_confirmation"
-            required
-            autocomplete="new-password"
-            placeholder="請再次輸入新密碼"
-        />
-
-        <div class="flex items-center justify-end">
-            <flux:button type="submit" variant="primary" class="w-full">
-                {{ __('重設密碼') }}
-            </flux:button>
-        </div>
+<div class="flex flex-col gap-8">
+    <x-auth-header title="重設密碼" />
+    <form wire:submit="resetPassword" class="flex flex-col gap-5">
+        <flux:input wire:model="email" type="email" label="電子郵件" required autocomplete="email" />
+        <flux:input wire:model="password" type="password" label="新密碼" required autocomplete="new-password" viewable />
+        <flux:input wire:model="password_confirmation" type="password" label="再輸入一次新密碼" required autocomplete="new-password" viewable />
+        <flux:button variant="primary" type="submit" class="w-full">重設密碼</flux:button>
     </form>
 </div>

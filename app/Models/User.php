@@ -1,15 +1,21 @@
 <?php
+
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
-use App\Models\Resume;
-use App\Models\Project;
-use Illuminate\Notifications\Notifiable;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Notifications\DatabaseNotificationCollection;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Laravel\Passport\Contracts\OAuthenticatable;
+use Laravel\Passport\HasApiTokens;
 
 /**
  * 使用者模型
@@ -22,22 +28,22 @@ use Illuminate\Support\Str;
  * @property string $email 電子郵件
  * @property string|null $avatar 使用者頭像路徑
  * @property string $password 密碼(已加密)
- * @property \Illuminate\Support\Carbon|null $password_set_at 密碼設定時間
+ * @property Carbon|null $password_set_at 密碼設定時間
  * @property string|null $google_id Google 帳號 ID
  * @property string|null $google_avatar Google 頭像 URL
- * @property \Illuminate\Support\Carbon|null $google_linked_at Google 綁定時間
- * @property \Illuminate\Support\Carbon|null $email_verified_at 郵件驗證時間
+ * @property Carbon|null $google_linked_at Google 綁定時間
+ * @property Carbon|null $email_verified_at 郵件驗證時間
  * @property string|null $remember_token 記住登入token
- * @property \Illuminate\Support\Carbon $created_at 建立時間
- * @property \Illuminate\Support\Carbon $updated_at 更新時間
- * @property-read \App\Models\Resume|null $resume 關聯的履歷資料
- * @property-read \Illuminate\Database\Eloquent\Collection<\App\Models\Project> $projects 關聯的作品集項目
- * @property-read \Illuminate\Notifications\DatabaseNotificationCollection $notifications 通知集合
+ * @property Carbon $created_at 建立時間
+ * @property Carbon $updated_at 更新時間
+ * @property-read Resume|null $resume 關聯的履歷資料
+ * @property-read Collection<Project> $projects 關聯的作品集項目
+ * @property-read DatabaseNotificationCollection $notifications 通知集合
  */
-class User extends Authenticatable
+class User extends Authenticatable implements OAuthenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, HasApiTokens;
+    /** @use HasFactory<UserFactory> */
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * 可批量寫入的欄位
@@ -55,6 +61,7 @@ class User extends Authenticatable
         'google_avatar',
         'google_linked_at',
     ];
+
     /**
      * 序列化時要隱藏的欄位
      *
@@ -64,6 +71,7 @@ class User extends Authenticatable
         'password',
         'remember_token',
     ];
+
     /**
      * 需要自動轉換的欄位類型
      *
@@ -81,17 +89,17 @@ class User extends Authenticatable
 
     /**
      * 模型啟動時的鉤子方法
-     * 
+     *
      * @return void
      */
     protected static function boot()
     {
         parent::boot();
-        
+
         // 創建用戶時自動生成 slug
         static::creating(function ($user) {
             if (empty($user->slug)) {
-                $user->slug = Str::slug($user->name) . '-' . Str::random(5);
+                $user->slug = (Str::slug($user->name) ?: 'cv').'-'.Str::lower(Str::random(5));
             }
         });
     }
@@ -100,7 +108,7 @@ class User extends Authenticatable
      * 取得使用者關聯的履歷
      * 一個使用者只能有一份履歷
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasOne<Resume>
+     * @return HasOne<Resume>
      */
     public function resume()
     {
@@ -111,7 +119,7 @@ class User extends Authenticatable
      * 取得使用者關聯的作品集項目
      * 一個使用者可以有多個作品集項目
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany<Project>
+     * @return HasMany<Project>
      */
     public function projects()
     {
@@ -119,9 +127,31 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasOne<AiCredential, $this>
+     */
+    public function aiCredential(): HasOne
+    {
+        return $this->hasOne(AiCredential::class);
+    }
+
+    /**
+     * @return HasOne<AiConversation, $this>
+     */
+    public function aiConversation(): HasOne
+    {
+        return $this->hasOne(AiConversation::class);
+    }
+
+    /**
+     * @return HasMany<AgentConnection, $this>
+     */
+    public function agentConnections(): HasMany
+    {
+        return $this->hasMany(AgentConnection::class);
+    }
+
+    /**
      * 取得使用者名稱的縮寫
-     *
-     * @return string
      */
     public function initials(): string
     {
@@ -136,31 +166,18 @@ class User extends Authenticatable
     }
 
     /**
-     * 取得使用者頭像的URL
-     *
-     * @return string
+     * 取得使用者頭像的 URL；沒有設定時為 null，由畫面顯示姓名縮寫
      */
-    public function avatarUrl(): string
+    public function avatarUrl(): ?string
     {
-        if ($this->avatar) {
-            return Storage::url($this->avatar);
-        }
-
-        if ($this->google_avatar) {
-            return $this->google_avatar;
-        }
-
-        // 如果沒有頭像，返回默認頭像
-        return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&color=7F9CF5&background=EBF4FF';
+        return $this->avatar ? Storage::disk('public')->url($this->avatar) : $this->google_avatar;
     }
 
     /**
      * 判斷使用者是否有頭像
-     *
-     * @return bool
      */
     public function hasAvatar(): bool
     {
-        return !empty($this->avatar);
+        return ! empty($this->avatar);
     }
 }

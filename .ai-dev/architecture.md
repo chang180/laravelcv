@@ -14,7 +14,7 @@ Livewire Components (業務邏輯)
     ↓
 Model Layer (資料存取)
     ↓
-Database Layer (SQLite)
+Database Layer (MySQL)
 ```
 
 ### 2. 元件化設計
