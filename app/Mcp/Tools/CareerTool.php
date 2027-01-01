@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Events\CareerChanged;
 use App\Models\User;
 use App\Support\AgentAccess;
 use App\Support\CareerDocument;
@@ -43,6 +44,8 @@ abstract class CareerTool extends Tool
 
         $position = array_search($result['id'] ?? null, array_column($document->toArray()['projects'], 'id'), true);
         $version = $document->save('agent:'.AgentAccess::label($user));
+
+        CareerChanged::dispatch($user, 'career', AgentAccess::label($user));
 
         // A new project only gets its real id when it is saved.
         if ($position !== false) {

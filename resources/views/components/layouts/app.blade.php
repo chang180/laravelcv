@@ -15,6 +15,10 @@
 <html lang="zh-Hant-TW">
     <head>
         @include('partials.head')
+        @if (config('broadcasting.default') === 'reverb')
+            @php($socket = config('broadcasting.connections.reverb'))
+            <meta name="realtime" content="{{ json_encode(['channel' => 'users.'.auth()->id(), 'key' => $socket['key'], ...Arr::only($socket['options'], ['host', 'port', 'scheme'])]) }}" />
+        @endif
     </head>
     <body class="min-h-screen antialiased">
         <header class="border-b">

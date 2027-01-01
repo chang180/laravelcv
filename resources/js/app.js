@@ -11,3 +11,12 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 });
+
+// The connection outlives wire:navigate, so it is opened once per full page load.
+let isListening = false;
+document.addEventListener('livewire:navigated', async () => {
+    const settings = document.querySelector('meta[name="realtime"]')?.content;
+    if (!settings || isListening) return;
+    isListening = true;
+    (await import('./realtime.js')).listen(JSON.parse(settings));
+});

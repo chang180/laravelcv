@@ -9,6 +9,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -38,6 +39,18 @@ class CareerNotes extends Component
     {
         $this->user()->update(['ai_edits_notes' => $this->aiEditsNotes]);
         Flux::toast('已儲存', variant: 'success');
+    }
+
+    /**
+     * A connected agent saved something (see CareerChanged).
+     */
+    #[On('career-changed')]
+    public function catchUp(): void
+    {
+        // The note being edited may be gone. Keep the text, which then becomes a new note.
+        if ($this->editingId !== null && $this->user()->careerNotes()->whereKey($this->editingId)->doesntExist()) {
+            $this->editingId = null;
+        }
     }
 
     public function save(): void
