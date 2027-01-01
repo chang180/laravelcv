@@ -90,7 +90,7 @@ test('站內助理能參考全部記憶', function () {
     Http::assertSent(fn (Request $request): bool => str_contains($request['system'], '對帳系統獨力完成'));
 });
 
-test('公開頁、下載檔與外部代理都拿不到記憶', function () {
+test('公開頁、下載檔與履歷工具都不會帶出記憶', function () {
     $user = userWithNotes();
 
     foreach (['/@owner', '/p/owner'] as $page) {
