@@ -40,14 +40,14 @@
 
     @foreach ($template['sections'] as $section)
         @if ($section === 'summary' && $data['summary'])
-            <x-resume.section title="簡介" :$compact>
+            <x-resume.section title="簡介" id="resume-summary" :$compact>
                 <div class="markdown max-w-[62ch]">{{ MarkdownHelper::toHtml($data['summary']) }}</div>
             </x-resume.section>
         @elseif ($section === 'experience' && $data['experience'])
             <x-resume.section title="工作經驗" :$compact>
                 <div @class(['flex flex-col', 'gap-5' => $compact, 'gap-9 print:gap-5' => ! $compact])>
                     @foreach ($data['experience'] as $entry)
-                        <div>
+                        <div id="{{ $entry['id'] }}" class="scroll-mt-8">
                             <div class="print-item flex flex-wrap items-baseline justify-between gap-x-6">
                                 <h3 class="text-lg font-bold">{{ $entry['position'] }}</h3>
                                 <p class="text-sm text-muted tabular-nums">{{ ResumeExperience::period($entry) }}@if ($duration = ResumeExperience::duration($entry))<span class="ms-2">{{ $duration }}</span>@endif</p>
@@ -91,7 +91,7 @@
                 @endif
             </x-resume.section>
         @elseif ($section === 'skills' && $data['skills'])
-            <x-resume.section title="技能" :$compact>
+            <x-resume.section title="技能" id="resume-skills" :$compact>
                 <dl class="flex flex-col gap-3">
                     @foreach ($data['skills'] as $group)
                         <div class="print-item @xl:grid @xl:grid-cols-[9rem_minmax(0,1fr)] @xl:gap-x-4">
@@ -103,7 +103,7 @@
             </x-resume.section>
         @elseif ($section === 'background')
             @if ($data['education'])
-                <x-resume.section title="學歷" :$compact>
+                <x-resume.section title="學歷" id="resume-education" :$compact>
                     <div class="flex flex-col gap-5">
                         @foreach ($data['education'] as $entry)
                             <div class="print-item">
@@ -121,7 +121,7 @@
                 </x-resume.section>
             @endif
             @if ($data['certifications'])
-                <x-resume.section title="證照" :$compact>
+                <x-resume.section title="證照" id="resume-certifications" :$compact>
                     <ul class="flex flex-col gap-3">
                         @foreach ($data['certifications'] as $entry)
                             <li class="print-item flex flex-wrap items-baseline justify-between gap-x-6">
@@ -133,7 +133,7 @@
                 </x-resume.section>
             @endif
             @if ($data['languages'])
-                <x-resume.section title="語言能力" :$compact>
+                <x-resume.section title="語言能力" id="resume-languages" :$compact>
                     <p>{{ collect($data['languages'])->map(fn ($entry) => "{$entry['name']}（{$entry['level']}）")->implode('、') }}</p>
                 </x-resume.section>
             @endif

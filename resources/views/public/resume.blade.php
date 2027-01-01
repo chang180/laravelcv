@@ -34,6 +34,9 @@
     </x-slot:actions>
 
     <main class="print-page mx-auto max-w-5xl px-5 pt-10 sm:px-8 sm:pt-16">
+        @if ($canBeQuestioned)
+            <livewire:resume-questions />
+        @endif
         <x-resume.sheet :$data :$user />
     </main>
 </x-layouts.public>

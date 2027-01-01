@@ -22,12 +22,12 @@ class AnthropicClient extends AiClient
             'max_tokens' => 16000,
             'cache_control' => ['type' => 'ephemeral'],
             'system' => $instructions,
-            'tools' => array_map(fn (array $tool): array => [
+            'messages' => $transcript,
+            ...($tools === [] ? [] : ['tools' => array_map(fn (array $tool): array => [
                 'name' => $tool['name'],
                 'description' => $tool['description'],
                 'input_schema' => $tool['inputSchema'],
-            ], $tools),
-            'messages' => $transcript,
+            ], $tools)]),
         ]))->object();
 
         $content = collect($response->content ?? []);

@@ -41,6 +41,12 @@ class Assistant
         - Reply and write in Traditional Chinese as used in Taiwan, unless the user writes in another language. Keep replies short; the comparison already shows the details of each change.
         TEXT;
 
+    private const NOTES = <<<'TEXT'
+
+
+        The user also saved the private notes below. Use them to understand the user and to prepare for interviews. They are not on the résumé: do not copy their content into it unless the user asks you to.
+        TEXT;
+
     /** @var list<class-string<Tool>> */
     private const TOOLS = [
         GetCareerProfile::class,
@@ -65,7 +71,7 @@ class Assistant
      */
     public function ask(string $text): AiConversation
     {
-        $credential = $this->credential();
+        $credential = AiCredential::readyFor($this->user);
         $conversation = $this->conversation();
 
         // A transcript can only be continued by the model that wrote it.
@@ -105,7 +111,7 @@ class Assistant
             }
 
             try {
-                $this->advance($conversation, $this->credential());
+                $this->advance($conversation, AiCredential::readyFor($this->user));
             } catch (AiException $exception) {
                 $this->finish($conversation, ['role' => 'error', 'text' => $exception->getMessage()]);
             }
@@ -182,7 +188,7 @@ class Assistant
         }
 
         $client = $credential->provider->client();
-        $turn = $client->send($credential->secret, $credential->model, self::INSTRUCTIONS, $conversation->transcript, $this->toolDefinitions());
+        $turn = $client->send($credential->secret, $credential->model, $this->instructions(), $conversation->transcript, $this->toolDefinitions());
 
         if (in_array($turn->outcome, [AiTurn::Refused, AiTurn::TooLong], true)) {
             $this->finish($conversation, ['role' => 'error', 'text' => $turn->outcome === AiTurn::Refused
@@ -248,6 +254,13 @@ class Assistant
         ];
     }
 
+    private function instructions(): string
+    {
+        $notes = $this->user->careerNotes()->oldest('id')->get()->pluck('content');
+
+        return self::INSTRUCTIONS.($notes->isEmpty() ? '' : self::NOTES."\n\n".json_encode($notes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
     private function stepsSinceQuestion(AiConversation $conversation): int
     {
         $steps = 0;
@@ -295,15 +308,6 @@ class Assistant
             'base_hash' => null,
             'entries' => [...$conversation->entries, ['role' => 'decision', 'text' => $text]],
         ]);
-    }
-
-    private function credential(): AiCredential
-    {
-        $credential = $this->user->aiCredential()->first() ?? throw new AiException('請先在設定頁連接你的 AI 服務。');
-
-        return $credential->provider === AiProvider::ChatGpt
-            ? app(ChatGptAccount::class)->refreshIfNeeded($credential)
-            : $credential;
     }
 
     /**

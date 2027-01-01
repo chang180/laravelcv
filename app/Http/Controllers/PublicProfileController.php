@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\Resume;
 use App\Models\User;
 use App\Support\CareerDocument;
+use App\Support\InterviewMode;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -30,6 +31,7 @@ class PublicProfileController extends Controller
             'resume' => $resume,
             'user' => $resume->user,
             'data' => CareerDocument::fromUser($resume->user)->toArray(),
+            'canBeQuestioned' => $request->user()?->is($resume->user) && $resume->user->interview_mode !== InterviewMode::Off && $resume->user->aiCredential()->exists(),
         ]);
     }
 

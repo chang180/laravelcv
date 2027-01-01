@@ -30,11 +30,11 @@ class GeminiClient extends AiClient
         $choice = $this->request(fn (PendingRequest $http) => $http->withToken($secret['key'])->post(self::URL.'/chat/completions', [
             'model' => $model,
             'messages' => [['role' => 'system', 'content' => $instructions], ...$transcript],
-            'tools' => array_map(fn (array $tool): array => ['type' => 'function', 'function' => [
+            ...($tools === [] ? [] : ['tools' => array_map(fn (array $tool): array => ['type' => 'function', 'function' => [
                 'name' => $tool['name'],
                 'description' => $tool['description'],
                 'parameters' => $tool['inputSchema'],
-            ]], $tools),
+            ]], $tools)]),
         ]))->object()->choices[0] ?? throw new AiException('AI 服務沒有回傳內容，請再試一次。');
 
         $calls = array_map(fn (object $call): array => [

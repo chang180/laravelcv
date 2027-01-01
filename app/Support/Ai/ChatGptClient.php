@@ -22,12 +22,12 @@ class ChatGptClient extends OpenAiClient
             'model' => $model,
             'instructions' => $instructions,
             'input' => $transcript,
-            'tools' => [[
+            ...($tools === [] ? [] : ['tools' => [[
                 'type' => 'namespace',
                 'name' => 'career',
                 'description' => 'Read and edit the user\'s résumé and portfolio draft.',
                 'tools' => $this->functions($tools),
-            ]],
+            ]]]),
             'store' => false,
             'stream' => true,
         ]));

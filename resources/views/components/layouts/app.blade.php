@@ -6,6 +6,8 @@
         'resume.edit' => '履歷',
         'portfolio.manage' => '作品集',
         'assistant' => 'AI 助理',
+        'notes' => 'AI 記憶',
+        'interviews' => '訪談',
     ];
 @endphp
 
@@ -22,7 +24,7 @@
                     LaravelCV
                 </a>
 
-                <nav class="flex gap-5 text-sm max-md:order-last max-md:col-span-2 md:ms-4 md:gap-6" aria-label="主選單">
+                <nav class="flex gap-4 text-sm whitespace-nowrap max-md:order-last max-md:col-span-2 max-md:overflow-x-auto sm:gap-5 md:ms-4 md:gap-6" aria-label="主選單">
                     @foreach ($links as $route => $label)
                         <a
                             href="{{ route($route) }}"

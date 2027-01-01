@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\Ai\AiException;
 use App\Support\Ai\AiProvider;
+use App\Support\Ai\ChatGptAccount;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -28,6 +30,18 @@ class AiCredential extends Model
             'provider' => AiProvider::class,
             'secret' => 'encrypted:array',
         ];
+    }
+
+    /**
+     * The user's credential, with its access token renewed if it is about to expire.
+     */
+    public static function readyFor(User $user): self
+    {
+        $credential = $user->aiCredential()->first() ?? throw new AiException('請先在設定頁連接你的 AI 服務。');
+
+        return $credential->provider === AiProvider::ChatGpt
+            ? app(ChatGptAccount::class)->refreshIfNeeded($credential)
+            : $credential;
     }
 
     /**

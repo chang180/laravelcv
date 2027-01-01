@@ -6,7 +6,7 @@
 @endphp
 
 <x-layouts.auth title="連結 AI 代理">
-    <div class="flex flex-col gap-6">
+    <div class="flex flex-col gap-6" x-data="{ sent: false }" x-on:submit="sent ? $event.preventDefault() : sent = true" x-on:pageshow.window="sent = false">
         <x-auth-header :description="'你目前以 '.$user->email.' 登入。'">
             <x-slot:title><span class="inline-block">讓「{{ $client->name }}」</span><span class="inline-block">使用你的履歷資料？</span></x-slot:title>
         </x-auth-header>
@@ -40,7 +40,7 @@
 
             <flux:checkbox name="can_write" value="1" checked label="也允許修改" description="變更會立即生效，每次都留下可還原的版本。" />
 
-            <flux:button type="submit" variant="primary" class="w-full">允許連結</flux:button>
+            <flux:button type="submit" variant="primary" class="w-full" x-bind:aria-disabled="sent"><span x-text="sent ? '處理中，請稍候' : '允許連結'">允許連結</span></flux:button>
         </form>
 
         <form method="POST" action="{{ route('passport.authorizations.deny') }}">
