@@ -71,6 +71,15 @@ function callMcp(string $token, string $method, array $params = []): TestRespons
     return test()->withToken($token)->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => (object) $params]);
 }
 
+test('重複送出允許時說明已經連結，過期的授權頁則請對方重來', function () {
+    $user = User::factory()->create();
+    $clientId = connectAgent($user, canWrite: true)['client_id'];
+    $form = ['client_id' => $clientId, 'auth_token' => 'used'];
+
+    $this->actingAs($user)->post('/oauth/authorize', $form)->assertOk()->assertSee('已經連結好了');
+    $this->actingAs(User::factory()->create())->post('/oauth/authorize', $form)->assertForbidden()->assertSee('重新連結一次');
+});
+
 test('未授權的代理會被引導到 OAuth 探索文件', function () {
     $header = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])
         ->assertUnauthorized()

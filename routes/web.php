@@ -4,6 +4,8 @@ use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\ResumeExportController;
 use App\Livewire\AiSettings;
 use App\Livewire\Assistant;
+use App\Livewire\CareerNotes;
+use App\Livewire\Interviews;
 use App\Livewire\Resume\Edit;
 use App\Livewire\Resume\Portfolio\ProjectList;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +24,8 @@ Route::middleware('auth')->group(function () {
     Route::get('resume/edit', Edit::class)->name('resume.edit');
     Route::get('portfolio', ProjectList::class)->name('portfolio.manage');
     Route::get('assistant', Assistant::class)->name('assistant');
+    Route::get('notes', CareerNotes::class)->name('notes');
+    Route::get('interviews', Interviews::class)->name('interviews');
 
     Route::redirect('settings', 'settings/profile');
     Volt::route('settings/profile', 'settings.profile')->name('settings.profile');

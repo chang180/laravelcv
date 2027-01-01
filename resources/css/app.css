@@ -14,6 +14,7 @@
     --line: #d9dbdc;
     --accent: #d3261b;
     --on-accent: #ffffff;
+    --stage: #d3261b;
 }
 
 .dark {
@@ -24,6 +25,7 @@
     --line: #33383c;
     --accent: #ff6a5e;
     --on-accent: #1c0705;
+    --stage: #b01f14;
     --color-accent: var(--accent);
     --color-accent-content: var(--accent);
     --color-accent-foreground: var(--on-accent);
@@ -38,6 +40,7 @@
     --color-accent: var(--accent);
     --color-accent-content: var(--accent);
     --color-accent-foreground: var(--on-accent);
+    --color-stage: var(--stage);
 }
 
 @theme {
@@ -112,6 +115,40 @@
     &:hover {
         text-decoration-color: var(--accent);
     }
+}
+
+/* Buttons and focus on the red stage, where the accent colour would disappear. */
+.bg-stage :focus-visible {
+    outline-color: #ffffff;
+}
+
+@utility stage-button {
+    align-items: center;
+    border-radius: 0.5rem;
+    display: inline-flex;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+    transition: background-color 120ms;
+}
+
+/* The sample résumé on the home page: a cited line is lifted out like a line of type. */
+.resume-line {
+    border-top: 1px solid var(--line);
+    padding: 1rem;
+    transition: background-color 200ms, color 200ms, transform 200ms;
+
+    &.is-cited {
+        background: var(--stage);
+        border-color: transparent;
+        color: #ffffff;
+        transform: translateX(-0.75rem);
+    }
+}
+
+[x-cloak] {
+    display: none !important;
 }
 
 /* Rendered Markdown: summaries, job descriptions and project write-ups. */

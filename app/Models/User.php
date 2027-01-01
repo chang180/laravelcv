@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\InterviewMode;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Collection;
@@ -25,6 +26,8 @@ use Laravel\Passport\HasApiTokens;
  * @property int $id 使用者ID
  * @property string $name 使用者名稱
  * @property string|null $slug 使用者唯一標識符
+ * @property InterviewMode $interview_mode 公開履歷的提問方式
+ * @property int|null $thanks_after_days 幾天沒有聯絡提問者就代寄感謝函；null 為不寄
  * @property string $email 電子郵件
  * @property string|null $avatar 使用者頭像路徑
  * @property string $password 密碼(已加密)
@@ -60,6 +63,15 @@ class User extends Authenticatable implements OAuthenticatable
         'google_id',
         'google_avatar',
         'google_linked_at',
+        'interview_mode',
+        'thanks_after_days',
+    ];
+
+    /**
+     * @var array<string, string>
+     */
+    protected $attributes = [
+        'interview_mode' => 'vacancy-first',
     ];
 
     /**
@@ -84,6 +96,7 @@ class User extends Authenticatable implements OAuthenticatable
             'google_linked_at' => 'datetime',
             'password_set_at' => 'datetime',
             'password' => 'hashed',
+            'interview_mode' => InterviewMode::class,
         ];
     }
 
@@ -132,6 +145,22 @@ class User extends Authenticatable implements OAuthenticatable
     public function aiCredential(): HasOne
     {
         return $this->hasOne(AiCredential::class);
+    }
+
+    /**
+     * @return HasMany<Interview, $this>
+     */
+    public function interviews(): HasMany
+    {
+        return $this->hasMany(Interview::class);
+    }
+
+    /**
+     * @return HasMany<CareerNote, $this>
+     */
+    public function careerNotes(): HasMany
+    {
+        return $this->hasMany(CareerNote::class);
     }
 
     /**

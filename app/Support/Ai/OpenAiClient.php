@@ -26,9 +26,9 @@ class OpenAiClient extends AiClient
             'model' => $model,
             'instructions' => $instructions,
             'input' => $transcript,
-            'tools' => $this->functions($tools),
             'store' => false,
             'include' => ['reasoning.encrypted_content'],
+            ...($tools === [] ? [] : ['tools' => $this->functions($tools)]),
         ]))->object();
 
         return $this->turn($response->output ?? [], $response->status ?? 'completed');
