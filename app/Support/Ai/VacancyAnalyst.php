@@ -49,6 +49,14 @@ class VacancyAnalyst
     public function __construct(private readonly User $user) {}
 
     /**
+     * What to ask when an interview starts or is picked up again.
+     */
+    public static function questionFor(Interview $interview): string
+    {
+        return $interview->entries === [] ? self::FIRST_QUESTION : self::QUESTIONS[$interview->missingFields()[0] ?? 'position'];
+    }
+
+    /**
      * Take in the interviewer's reply and return the next question, or null when nothing is missing.
      */
     public function read(Interview $interview, string $question, string $reply): ?string

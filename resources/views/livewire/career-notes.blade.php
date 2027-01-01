@@ -1,6 +1,6 @@
 <div>
     <h1 class="text-3xl font-bold">AI 記憶</h1>
-    <p class="mt-2 max-w-[62ch] text-muted">沒寫在履歷上、但希望 AI 知道的事。AI 會用這裡的內容回答面試官，所以只放你願意說的事。原文加密保存，不會出現在公開頁或下載檔。</p>
+    <p class="mt-2 max-w-[62ch] text-muted">沒寫在履歷上、但希望 AI 知道的事。AI 會用這裡的內容回答面試官，所以只放你願意說的事。原文加密保存，不會出現在公開頁或下載檔。建立訪談連結時，可以選擇附上面試基本問答。</p>
     <div class="mt-6 max-w-2xl">
         <flux:switch wire:model.live="aiEditsNotes" align="left" label="讓 AI 整理記憶" description="站內助理的修改要你按下套用才會儲存。你連結的外部代理可以讀取記憶，有修改權限的會直接儲存。關閉後，站內助理只能參考，外部代理完全讀不到。" />
         @if ($aiEditsNotes)

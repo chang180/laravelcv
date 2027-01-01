@@ -190,6 +190,14 @@ class User extends Authenticatable implements OAuthenticatable
     }
 
     /**
+     * @return HasMany<InterviewLink, $this>
+     */
+    public function interviewLinks(): HasMany
+    {
+        return $this->hasMany(InterviewLink::class);
+    }
+
+    /**
      * @return HasMany<AgentConnection, $this>
      */
     public function agentConnections(): HasMany

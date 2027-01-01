@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -43,6 +44,12 @@ class Interviews extends Component
         $this->questionsPerInterview = $this->user()->questions_per_interview;
         $this->thanksAfterDays = (string) $this->user()->thanks_after_days;
     }
+
+    /**
+     * A recruiter did something (see CareerChanged); rendering again is enough.
+     */
+    #[On('career-changed')]
+    public function catchUp(): void {}
 
     public function updatedMode(): void
     {
@@ -108,7 +115,7 @@ class Interviews extends Component
             'user' => $this->user(),
             'missingTopics' => count($this->user()->missingInterviewTopics()),
             'hasAi' => $this->user()->aiCredential()->exists(),
-            'interviews' => $this->user()->interviews()->latest('id')->paginate(20),
+            'interviews' => $this->user()->interviews()->with('link')->latest('id')->paginate(20),
         ]);
     }
 

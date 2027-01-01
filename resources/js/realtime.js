@@ -4,9 +4,11 @@ import Pusher from 'pusher-js';
 const sections = {
     notes: 'AI 記憶已更新',
     career: '履歷或作品集已更新，重新整理就能看到',
+    'link-read': '讀了你傳出去的履歷連結',
+    'interview-started': '對方開始提問了',
 };
 
-/** Tell the open page when a connected agent saves something, without polling. */
+/** Tell the open page when an agent saves something or a recruiter shows up, without polling. */
 export function listen({ channel, key, host, port, scheme }) {
     const echo = new Echo({
         broadcaster: 'reverb',

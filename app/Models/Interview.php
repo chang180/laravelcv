@@ -18,6 +18,8 @@ use Illuminate\Support\Carbon;
  * @property list<Entry> $entries
  * @property Assessment|null $assessment
  * @property array{name: string, email: string}|null $contact
+ * @property int|null $interview_link_id 透過哪個連結來的；本人登入時在現場進行的是 null
+ * @property bool $is_by_agent 由對方的 AI 代問
  * @property Carbon|null $ended_at
  * @property Carbon|null $notified_at
  * @property Carbon|null $replied_at
@@ -54,6 +56,7 @@ class Interview extends Model
             'entries' => 'encrypted:array',
             'assessment' => 'encrypted:array',
             'contact' => 'encrypted:array',
+            'is_by_agent' => 'boolean',
             'ended_at' => 'datetime',
             'notified_at' => 'datetime',
             'replied_at' => 'datetime',
@@ -68,6 +71,14 @@ class Interview extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<InterviewLink, $this>
+     */
+    public function link(): BelongsTo
+    {
+        return $this->belongsTo(InterviewLink::class, 'interview_link_id');
     }
 
     /**

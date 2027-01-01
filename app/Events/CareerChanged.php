@@ -9,7 +9,8 @@ use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
- * A connected agent saved something, so the pages the user has open can catch up.
+ * Something happened outside the pages the user has open, such as an agent saving or a recruiter
+ * opening an interview link, so those pages can catch up. $agent names who did it.
  *
  * It goes through the user's own WebSocket host and never carries the content itself.
  * Saving must not fail when that host is down, hence ShouldRescue.
@@ -19,7 +20,7 @@ class CareerChanged implements ShouldBroadcastNow, ShouldRescue
     use Dispatchable;
 
     /**
-     * @param  'notes'|'career'  $section
+     * @param  'notes'|'career'|'link-read'|'interview-started'  $section
      */
     public function __construct(private readonly User $user, private readonly string $section, private readonly string $agent) {}
 
