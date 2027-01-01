@@ -10,7 +10,8 @@
     $hasAsked = in_array('question', array_column($interview->entries, 'kind'), true);
 @endphp
 
-<section class="print-hide mb-12 bg-surface p-5 sm:p-8" aria-labelledby="resume-questions-title" x-data x-on:interview-ended.window="$wire.wrapUp()">
+<section class="print-hide mb-12 bg-surface p-5 sm:p-8" aria-labelledby="resume-questions-title" x-data x-on:interview-ended.window="$wire.wrapUp()"
+    x-on:interview-moved.window="setTimeout(() => (($event.detail.target === 'entry' && [...$root.querySelectorAll('[data-entry]')].at(-1)) || $root).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 50)">
     @if ($endedId)
         <h2 id="resume-questions-title" class="text-2xl font-bold">謝謝，今天的內容已經留給本人了</h2>
         <p class="mt-2 max-w-[60ch] text-muted">職缺說明和問答都存好了。下面仍然可以繼續看履歷與作品。</p>
@@ -22,7 +23,6 @@
     @else
         <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <h2 id="resume-questions-title" class="text-2xl font-bold">{{ $mode === InterviewMode::VacancyFirst && $missing ? '先聊聊你們的職缺' : '直接問這份履歷' }}</h2>
-            @if ($interview->exists && ! $limitReached)<button type="button" wire:click="end" wire:loading.attr="disabled" wire:target="send" class="text-link cursor-pointer text-sm">結束訪談</button>@endif
         </div>
         <p class="mt-2 max-w-[60ch] text-muted">
             {{ $mode === InterviewMode::VacancyFirst && $missing ? 'AI 了解職缺後，就能針對你們的需求回答關於這份履歷的問題。' : 'AI 依履歷與公開的作品回答，並附上出處。' }}職缺說明與問答會留給本人參考。
@@ -45,12 +45,12 @@
 
         <div class="flex flex-col" aria-live="polite">
             @foreach ($interview->entries as $index => $entry)
-                <div wire:key="entry-{{ $index }}" class="mt-6 border-t pt-5">
+                <div wire:key="entry-{{ $index }}" data-entry class="mt-6 border-t pt-5">
                     @if ($entry['kind'] === 'vacancy')
-                        <h3 class="max-w-[62ch] text-muted">{{ $entry['question'] }}</h3>
+                        <h3 class="max-w-[62ch] leading-normal text-pretty text-muted">{{ $entry['question'] }}</h3>
                         <p class="mt-1 line-clamp-6 max-w-[62ch] whitespace-pre-line [overflow-wrap:anywhere]">{{ $entry['answer'] }}</p>
                     @else
-                        <h3 class="line-clamp-6 max-w-[62ch] font-bold whitespace-pre-line [overflow-wrap:anywhere]">{{ $entry['question'] }}</h3>
+                        <h3 class="line-clamp-6 max-w-[62ch] leading-normal font-bold text-pretty whitespace-pre-line [overflow-wrap:anywhere]">{{ $entry['question'] }}</h3>
                         <div class="markdown mt-2 max-w-[62ch]">{{ App\Helpers\MarkdownHelper::toHtml($entry['answer']) }}</div>
                         @php($sources = collect($passages)->only($entry['sources'])->unique(fn ($source) => $source['url'] ?? $source['label']))
                         @if ($sources->isNotEmpty())
@@ -83,11 +83,12 @@
             @elseif ($interview->vacancy['fields'] && ! $hasAsked)
                 <p class="max-w-[62ch] text-lg font-bold">謝謝，已經了解這個職缺。接下來換你提問。</p>
             @endif
-            <flux:textarea id="interview-message" wire:model="message" :rows="$asksVacancy && ! $interview->exists ? 5 : 2" :aria-label="$asksVacancy ? null : '想問的問題'" :placeholder="$asksVacancy ? '' : '例如：有沒有處理過金流異常？'" wire:loading.attr="readonly" wire:target="send" x-on:keydown.enter="if (! $event.shiftKey && ! $event.isComposing) { $event.preventDefault(); $el.form.requestSubmit() }" />
+            <flux:textarea id="interview-message" wire:model="message" :rows="$asksVacancy && ! $interview->exists ? 5 : 2" :aria-label="$asksVacancy ? null : '想問的問題'" :placeholder="$asksVacancy ? '' : ($hasAsked ? '繼續追問，或換個主題' : '例如：最近負責什麼工作？')" wire:loading.attr="readonly" wire:target="send" x-on:keydown.enter="if (! $event.shiftKey && ! $event.isComposing) { $event.preventDefault(); $el.form.requestSubmit() }" />
             <flux:error name="message" />
             <div class="flex items-center justify-between gap-4">
                 <p class="text-sm text-muted" role="status"><span wire:loading wire:target="send">{{ $asksVacancy ? '正在整理職缺資訊…' : '正在查閱履歷，約需幾秒到半分鐘…' }}</span><span wire:loading.remove wire:target="send">{{ $asksVacancy ? "職缺說明還可以回覆 {$remainingVacancyReplies} 次，之後可以問 {$remainingQuestions} 題" : "還可以問 {$remainingQuestions} 題，共 {$questionLimit} 題" }}</span></p>
-                <div class="flex gap-2">
+                <div class="flex shrink-0 gap-2">
+                    @if ($interview->exists)<flux:button variant="ghost" wire:click="end" wire:loading.attr="disabled" wire:target="send">結束訪談</flux:button>@endif
                     @if ($asksVacancy && $mode === InterviewMode::Open)<flux:button variant="ghost" wire:click="skipVacancy">先提問</flux:button>@endif
                     <flux:button type="submit" variant="primary">{{ $asksVacancy ? '送出' : '提問' }}</flux:button>
                 </div>
