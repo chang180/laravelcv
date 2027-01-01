@@ -20,7 +20,7 @@ beforeEach(fn () => Http::preventStrayRequests());
 
 function interviewee(): User
 {
-    $user = User::factory()->create();
+    $user = User::factory()->preparedForInterviews()->create();
     $user->aiCredential()->create(['provider' => AiProvider::Anthropic, 'model' => 'test-model', 'secret' => ['key' => 'sk-test'], 'hint' => 'test']);
 
     return $user;

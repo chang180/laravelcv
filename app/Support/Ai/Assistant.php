@@ -7,6 +7,7 @@ use App\Mcp\Tools\GetCareerProfile;
 use App\Mcp\Tools\RemoveExperience;
 use App\Mcp\Tools\ReorderProjects;
 use App\Mcp\Tools\SaveExperience;
+use App\Mcp\Tools\SaveMemory;
 use App\Mcp\Tools\SaveProject;
 use App\Mcp\Tools\SetBackground;
 use App\Mcp\Tools\SetSkills;
@@ -17,6 +18,7 @@ use App\Models\User;
 use App\Support\CareerDocument;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Server\Tool;
 
@@ -44,7 +46,16 @@ class Assistant
     private const NOTES = <<<'TEXT'
 
 
-        The user also saved the private notes below. Use them to understand the user and to prepare for interviews. They are not on the résumé: do not copy their content into it unless the user asks you to.
+        The user also keeps the notes below for the AI that answers interviewers on their behalf. Use them to understand the user and to prepare for interviews. They are not on the résumé: do not copy their content into it unless the user asks you to.
+        TEXT;
+
+    private const EDIT_NOTES = <<<'TEXT'
+
+
+        You can change these notes with save_memory, in the same draft the user reviews.
+        - When the user tells you something useful in an interview that the résumé does not show, save it as a note, or work it into the note or answer it belongs to. Merge notes that overlap.
+        - Write prepared answers in the first person, the way the user would say them, with the facts they gave you. Ask for a missing fact instead of leaving a blank. Interviewers may be told everything in them.
+        - When the user wants help with the unanswered questions, take them one at a time: ask for what you need, save the answer, then go on to the next.
         TEXT;
 
     /** @var list<class-string<Tool>> */
@@ -82,6 +93,7 @@ class Assistant
                 'transcript' => [],
                 'entries' => [],
                 'draft' => $conversation?->draft,
+                'memory_draft' => $conversation?->memory_draft,
                 'base_hash' => $conversation?->base_hash,
             ]);
         }
@@ -136,30 +148,38 @@ class Assistant
      */
     public function pendingChanges(): array
     {
-        $draft = $this->conversation()?->draft;
+        $conversation = $this->conversation();
+        $changes = $conversation?->draft === null ? [] : CareerDocument::diff(CareerDocument::fromUser($this->user)->toArray(), $conversation->draft);
 
-        return $draft === null ? [] : CareerDocument::diff(CareerDocument::fromUser($this->user)->toArray(), $draft);
+        return [...$changes, ...$this->memoryDraft($conversation)->diff()];
     }
 
     /**
-     * True when the résumé was edited elsewhere after the draft was started.
+     * True when the résumé or a note was edited elsewhere after the draft was started.
      */
     public function isOutdated(): bool
     {
         $conversation = $this->conversation();
 
-        return $conversation?->draft !== null && $conversation->base_hash !== CareerDocument::fromUser($this->user)->hash();
+        return ($conversation?->draft !== null && $conversation->base_hash !== CareerDocument::fromUser($this->user)->hash())
+            || $this->memoryDraft($conversation)->isOutdated();
     }
 
     public function apply(): bool
     {
         $conversation = $this->conversation();
 
-        if ($conversation?->draft === null || $conversation->status === self::Running || $this->isOutdated()) {
+        if ($conversation === null || ! $this->hasDraft($conversation) || $conversation->status === self::Running || $this->isOutdated()) {
             return false;
         }
 
-        CareerDocument::fromArray($this->user, $conversation->draft)->save('assistant');
+        DB::transaction(function () use ($conversation): void {
+            if ($conversation->draft !== null) {
+                CareerDocument::fromArray($this->user, $conversation->draft)->save('assistant');
+            }
+
+            $this->memoryDraft($conversation)->apply();
+        });
         $this->decide($conversation, '使用者已套用先前的變更，內容已儲存，新作品的 id 可能已改變');
 
         return true;
@@ -169,8 +189,8 @@ class Assistant
     {
         $conversation = $this->conversation();
 
-        if ($conversation?->draft !== null && $conversation->status !== self::Running) {
-            $this->decide($conversation, '使用者捨棄了先前的變更，履歷維持原樣');
+        if ($conversation !== null && $this->hasDraft($conversation) && $conversation->status !== self::Running) {
+            $this->decide($conversation, '使用者捨棄了先前的變更，內容維持原樣');
         }
     }
 
@@ -188,7 +208,7 @@ class Assistant
         }
 
         $client = $credential->provider->client();
-        $turn = $client->send($credential->secret, $credential->model, $this->instructions(), $conversation->transcript, $this->toolDefinitions());
+        $turn = $client->send($credential->secret, $credential->model, $this->instructions($conversation), $conversation->transcript, $this->toolDefinitions());
 
         if (in_array($turn->outcome, [AiTurn::Refused, AiTurn::TooLong], true)) {
             $this->finish($conversation, ['role' => 'error', 'text' => $turn->outcome === AiTurn::Refused
@@ -215,6 +235,7 @@ class Assistant
             'transcript' => $transcript,
             'entries' => $entries,
             'draft' => $conversation->draft,
+            'memory_draft' => $conversation->memory_draft,
             'base_hash' => $conversation->base_hash,
         ], $turn->outcome === AiTurn::Tools ? self::Running : self::Idle);
     }
@@ -240,6 +261,10 @@ class Assistant
 
                 $conversation->base_hash = $baseHash;
                 $conversation->draft = $document->toArray();
+            } elseif ($tool instanceof SaveMemory) {
+                $memory = $this->memoryDraft($conversation);
+                $result = [...$memory->save($call['input']), 'draft_updated' => true];
+                $conversation->memory_draft = $memory->toArray();
             } else {
                 $result = GetCareerProfile::describe($this->user, $document);
             }
@@ -254,11 +279,20 @@ class Assistant
         ];
     }
 
-    private function instructions(): string
+    private function instructions(AiConversation $conversation): string
     {
-        $notes = $this->user->careerNotes()->oldest('id')->get()->pluck('content');
+        return self::INSTRUCTIONS.self::NOTES.($this->user->ai_edits_notes ? self::EDIT_NOTES : '')
+            ."\n\n".json_encode($this->memoryDraft($conversation)->describe(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
 
-        return self::INSTRUCTIONS.($notes->isEmpty() ? '' : self::NOTES."\n\n".json_encode($notes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    private function memoryDraft(?AiConversation $conversation): MemoryDraft
+    {
+        return new MemoryDraft($this->user, $conversation->memory_draft ?? []);
+    }
+
+    private function hasDraft(AiConversation $conversation): bool
+    {
+        return $conversation->draft !== null || $conversation->memory_draft !== null;
     }
 
     private function stepsSinceQuestion(AiConversation $conversation): int
@@ -305,6 +339,7 @@ class Assistant
     {
         $conversation->update([
             'draft' => null,
+            'memory_draft' => null,
             'base_hash' => null,
             'entries' => [...$conversation->entries, ['role' => 'decision', 'text' => $text]],
         ]);
@@ -315,7 +350,7 @@ class Assistant
      */
     private function tools(): array
     {
-        return array_map(fn (string $class): Tool => app($class), self::TOOLS);
+        return array_map(fn (string $class): Tool => app($class), [...self::TOOLS, ...($this->user->ai_edits_notes ? [SaveMemory::class] : [])]);
     }
 
     /**

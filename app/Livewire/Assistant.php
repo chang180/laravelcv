@@ -16,6 +16,20 @@ class Assistant extends Component
 {
     public string $message = '';
 
+    /**
+     * Other pages can hand over a task. It is only filled in; the user decides to send it.
+     */
+    public function mount(): void
+    {
+        $questions = $this->user()->interviews()->find((int) request()->query('interview'))?->questions() ?? [];
+        $this->message = match (true) {
+            $questions !== [] => "面試官問了這些問題。請對照履歷和我的記憶，找出回答還不夠具體的，一題一題問我，再幫我補進記憶：\n- ".implode("\n- ", $questions),
+            request()->query('start') === 'answers' => '請一題一題問我，幫我準備面試基本問答。',
+            request()->query('start') === 'notes' => '請看過我所有的記憶和面試問答，合併重複的、改掉和履歷不一致的，再告訴我還缺哪些內容。',
+            default => '',
+        };
+    }
+
     public function send(): void
     {
         $this->validate(['message' => 'required|string|max:20000'], ['message.required' => '請先輸入內容。', 'message.max' => '內容太長，請縮短到 20,000 字以內。']);
@@ -65,7 +79,7 @@ class Assistant extends Component
         if ($this->session()->apply()) {
             Flux::toast('變更已套用', variant: 'success');
         } else {
-            Flux::toast('履歷已在別處修改過，這份草稿不能直接套用。', variant: 'danger');
+            Flux::toast('內容已在別處修改過，這份草稿不能直接套用。', variant: 'danger');
         }
     }
 

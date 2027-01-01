@@ -16,6 +16,13 @@
             <div class="mt-5"><flux:button variant="primary" :href="route('settings.ai').'#ai-service'" wire:navigate>設定 AI 服務</flux:button></div>
         </div>
     @else
+        @if ($missingTopics && $mode !== InterviewMode::Off->value)
+            <div class="mt-8 max-w-2xl border-t-2 border-ink pt-5">
+                <h2 class="text-xl font-bold">先準備面試基本問答</h2>
+                <p class="mt-2 text-muted">自我介紹、代表作品、換工作的原因這類問題，面試官幾乎都會問。還有 {{ $missingTopics }} 題必答沒準備，寫好之後提問區才會開放。</p>
+                <div class="mt-5"><flux:button variant="primary" :href="route('notes')" wire:navigate>準備問答</flux:button></div>
+            </div>
+        @endif
         <div class="mt-8 max-w-2xl">
             <flux:radio.group wire:model.live="mode" label="公開履歷上的提問區" description="只有你登入時才會出現，其他訪客看不到。">
                 @foreach (InterviewMode::cases() as $option)
@@ -123,6 +130,7 @@
                             @endif
                             <div class="flex flex-wrap gap-2">
                                 @if ($fields && $hasAi)<flux:button size="sm" wire:click="assess({{ $interview->id }})">{{ $interview->assessment ? '重新分析' : '分析媒合程度' }}</flux:button>@endif
+                                @if ($talk->has('question') && $hasAi && $user->ai_edits_notes)<flux:button size="sm" :href="route('assistant', ['interview' => $interview->id])" wire:navigate>請助理補強這些回答</flux:button>@endif
                                 <flux:button size="sm" variant="ghost" wire:click="confirmDelete({{ $interview->id }})">刪除記錄</flux:button>
                             </div>
                         </div>

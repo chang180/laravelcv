@@ -106,6 +106,7 @@ class Interviews extends Component
     {
         return view('livewire.interviews', [
             'user' => $this->user(),
+            'missingTopics' => count($this->user()->missingInterviewTopics()),
             'hasAi' => $this->user()->aiCredential()->exists(),
             'interviews' => $this->user()->interviews()->latest('id')->paginate(20),
         ]);

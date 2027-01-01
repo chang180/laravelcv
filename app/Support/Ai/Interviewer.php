@@ -12,15 +12,14 @@ use Illuminate\Support\Arr;
 /**
  * Answers an interviewer's questions from what the public résumé and portfolio say, and names the passages used.
  *
- * It has no tools and never sees hidden projects or notes the user keeps to themselves, so a question
- * cannot change or reveal them.
+ * It has no tools and never sees hidden projects, so a question cannot change or reveal anything else.
  */
 class Interviewer
 {
     private const REMEMBERED_EXCHANGES = 8;
 
     private const INSTRUCTIONS = <<<'TEXT'
-        An interviewer is asking about the candidate below. Answer from the numbered passages of the candidate's résumé and portfolio, and nothing else. A passage marked as added by the candidate is not printed on the résumé; use what it says when it helps, in your own words.
+        An interviewer is asking about the candidate below. Answer from the numbered passages of the candidate's résumé and portfolio, and nothing else. A passage marked as added by the candidate is not printed on the résumé; use what it says when it helps, in your own words. When it is a prepared answer and the interviewer asks that question or a close one, base your answer on it and keep its facts and its tone.
 
         - Start with the answer itself, then the evidence: which job or project, what was done, what came of it. At most five sentences, or a short list when comparing things. No headings.
         - Choose the two or three facts that bear most on the question. Do not recite the skills list, and leave out background nobody asked about.
@@ -114,8 +113,8 @@ class Interviewer
             }
         }
 
-        foreach ($this->user->careerNotes()->where('can_be_told', true)->oldest('id')->get() as $note) {
-            $passages[] = ['label' => '本人補充，未列在履歷上', 'url' => null, 'isProject' => false, 'content' => ['added_by_candidate' => $note->content]];
+        foreach ($this->user->careerNotes()->oldest('id')->get() as $note) {
+            $passages[] = ['label' => '本人補充，未列在履歷上', 'url' => null, 'isProject' => false, 'content' => ['added_by_candidate' => $note->forAi()]];
         }
 
         return array_combine(range(1, count($passages)), $passages);

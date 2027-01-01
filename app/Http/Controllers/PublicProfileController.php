@@ -27,11 +27,14 @@ class PublicProfileController extends Controller
         $resume = Resume::query()->where('slug', $slug)->where('is_public', true)->with('user')->firstOrFail();
         $resume->incrementViewsWithTracking((string) $request->ip(), (string) $request->userAgent());
 
+        $wantsQuestions = $request->user()?->is($resume->user) && $resume->user->interview_mode !== InterviewMode::Off && $resume->user->aiCredential()->exists();
+
         return view('public.resume', [
             'resume' => $resume,
             'user' => $resume->user,
             'data' => CareerDocument::fromUser($resume->user)->toArray(),
-            'canBeQuestioned' => $request->user()?->is($resume->user) && $resume->user->interview_mode !== InterviewMode::Off && $resume->user->aiCredential()->exists(),
+            'wantsQuestions' => $wantsQuestions,
+            'missingTopics' => $wantsQuestions ? count($resume->user->missingInterviewTopics()) : 0,
         ]);
     }
 
