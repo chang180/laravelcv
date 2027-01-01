@@ -1,4 +1,4 @@
-<x-settings.layout heading="AI 與代理" subheading="讓 AI 幫你維護履歷。可以連結你慣用的代理，也可以使用站內助理。">
+<x-settings.layout heading="AI 與代理" subheading="讓 AI 幫你維護履歷。「外部代理」從別處連進來修改履歷；「網站使用的 AI 服務」負責站內助理和回答面試官。兩者分開設定。">
     <div class="flex flex-col gap-14">
         <section>
             <h3 class="text-lg font-bold">連結外部代理</h3>
@@ -46,8 +46,8 @@
             </ul>
         </section>
 
-        <section class="border-t-2 border-ink pt-5">
-            <h3 class="text-lg font-bold">站內助理</h3>
+        <section id="ai-service" class="scroll-mt-20 border-t-2 border-ink pt-5">
+            <h3 class="text-lg font-bold">網站使用的 AI 服務</h3>
             @if ($credential)
                 <p class="mt-1 text-muted">使用 {{ $credential->provider->label() }}@if ($credential->hint)，金鑰末四碼 {{ $credential->hint }}@endif</p>
                 <form wire:submit="saveModel" class="mt-4 flex flex-wrap items-end gap-3">
@@ -68,7 +68,7 @@
                 </form>
                 <flux:error name="model" class="mt-2" />
             @else
-                <p class="mt-1 text-muted">在這個網站裡對話，由你自己的帳號付費。金鑰會加密保存，只用來呼叫你選的服務，你的履歷內容也只會送到那裡。</p>
+                <p class="mt-1 text-muted">站內助理、面試官提問和媒合分析都靠它，由你自己的帳號付費。上面的外部代理不能代替。金鑰會加密保存，只用來呼叫你選的服務，你的履歷內容也只會送到那裡。</p>
                 <form wire:submit="saveKey" class="mt-5 flex max-w-xl flex-col gap-5">
                     <flux:radio.group wire:model.live="provider" label="服務">
                         @foreach ($providers as $option)
