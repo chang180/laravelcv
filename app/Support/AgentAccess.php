@@ -14,6 +14,8 @@ class AgentAccess
 
     public const WRITE_SCOPE = 'mcp:write';
 
+    public const READ_ONLY = '這個連結只有讀取權限。請使用者到「AI 與代理」設定頁開啟修改權限。';
+
     public static function canWrite(?User $user): bool
     {
         $token = $user?->currentAccessToken();

@@ -6,15 +6,19 @@ use App\Livewire\InterviewAnswers;
 use App\Livewire\Interviews;
 use App\Livewire\ResumeQuestions;
 use App\Mcp\Servers\CareerServer;
+use App\Mcp\Tools\GetMemories;
 use App\Mcp\Tools\SaveMemory;
 use App\Models\CareerNote;
 use App\Models\Interview;
 use App\Models\User;
+use App\Support\AgentAccess;
 use App\Support\Ai\AiProvider;
 use App\Support\Ai\Assistant;
 use App\Support\InterviewTopic;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Laravel\Passport\ClientRepository;
+use Laravel\Passport\Passport;
 use Livewire\Livewire;
 
 beforeEach(fn () => Http::preventStrayRequests());
@@ -157,8 +161,67 @@ test('關閉整理後，助理拿不到修改記憶的工具', function () {
     expect($assistant->pendingChanges())->toBe([]);
 });
 
-test('外部代理沒有修改記憶的工具', function () {
-    expect((new ReflectionClass(CareerServer::class))->getDefaultProperties()['tools'])->not->toContain(SaveMemory::class);
+/**
+ * @param  list<string>  $scopes
+ */
+function connectedAgent(User $user, array $scopes = [AgentAccess::SCOPE, AgentAccess::WRITE_SCOPE]): User
+{
+    $client = app(ClientRepository::class)->createPersonalAccessGrantClient('測試', 'users');
+    Passport::actingAs($user, $scopes);
+    $user->currentAccessToken()->oauth_client_id = $client->id;
+
+    return $user;
+}
+
+test('外部代理可以補齊面試問答，改寫時回報原本的內容', function () {
+    $user = connectedAgent(User::factory()->create());
+
+    CareerServer::actingAs($user)->tool(GetMemories::class)->assertOk()->assertSee(InterviewTopic::Introduction->question());
+
+    foreach (InterviewTopic::required() as $topic) {
+        CareerServer::actingAs($user)->tool(SaveMemory::class, ['topic' => $topic->value, 'content' => "回答 {$topic->value}"])->assertOk();
+    }
+
+    expect($user->missingInterviewTopics())->toBe([]);
+
+    CareerServer::actingAs($user)->tool(SaveMemory::class, ['topic' => 'terms', 'content' => '當面再談'])
+        ->assertOk()->assertSee('回答 terms')->assertSee('"required_questions_left":[]');
+    expect($user->careerNotes()->firstWhere('topic', InterviewTopic::Terms)->content)->toBe('當面再談');
+});
+
+test('外部代理新增的記憶可以用回傳的編號刪除', function () {
+    $user = connectedAgent(User::factory()->create());
+
+    CareerServer::actingAs($user)->tool(SaveMemory::class, ['content' => '喜歡寫文件'])->assertOk();
+    $note = $user->careerNotes()->sole();
+    CareerServer::actingAs($user)->tool(GetMemories::class)->assertSee("\"id\":\"{$note->id}\"");
+    CareerServer::actingAs($user)->tool(SaveMemory::class, ['id' => (string) $note->id, 'content' => ''])->assertOk();
+
+    expect($user->careerNotes()->count())->toBe(0);
+});
+
+test('外部代理動不了別人的記憶，也不能存沒填完的範本', function () {
+    $other = CareerNote::factory()->create(['content' => '別人的祕密']);
+    $user = connectedAgent(User::factory()->create());
+
+    CareerServer::actingAs($user)->tool(SaveMemory::class, ['id' => (string) $other->id, 'content' => '竄改'])->assertHasErrors();
+    CareerServer::actingAs($user)->tool(SaveMemory::class, ['topic' => 'terms', 'content' => '期望【多少】元'])->assertHasErrors();
+    CareerServer::actingAs($user)->tool(GetMemories::class)->assertDontSee('別人的祕密');
+
+    expect($other->fresh()->content)->toBe('別人的祕密')->and($user->careerNotes()->count())->toBe(0);
+});
+
+test('唯讀的代理不能改記憶，關閉整理後連讀取都不行', function () {
+    $user = User::factory()->create();
+    CareerNote::factory()->for($user)->create(['content' => '對帳系統']);
+
+    CareerServer::actingAs(connectedAgent($user, [AgentAccess::SCOPE]))->tool(SaveMemory::class, ['content' => '新增'])->assertHasErrors();
+
+    $user->update(['ai_edits_notes' => false]);
+    CareerServer::actingAs(connectedAgent($user))->tool(GetMemories::class)->assertHasErrors()->assertDontSee('對帳系統');
+    CareerServer::actingAs($user)->tool(SaveMemory::class, ['content' => '新增'])->assertHasErrors();
+
+    expect($user->careerNotes()->count())->toBe(1);
 });
 
 test('訪談記錄可以把問過的問題交給助理，但只限自己的訪談', function () {

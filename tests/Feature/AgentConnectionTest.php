@@ -125,7 +125,7 @@ test('使用者只同意讀取時，代理自行要求寫入範圍也不能修�
     $agent = connectAgent($user, canWrite: false, scope: 'mcp:use mcp:write');
 
     $tools = collect(callMcp($agent['token'], 'tools/list')->assertOk()->json('result.tools'))->pluck('name');
-    expect($tools->sort()->values()->all())->toBe(['get_career_profile', 'list_versions']);
+    expect($tools->sort()->values()->all())->toBe(['get_career_profile', 'get_memories', 'list_versions']);
 
     callMcp($agent['token'], 'tools/call', ['name' => 'update_basics', 'arguments' => ['headline' => '被改掉']]);
 

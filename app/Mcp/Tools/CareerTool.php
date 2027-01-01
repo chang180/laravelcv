@@ -29,7 +29,7 @@ abstract class CareerTool extends Tool
         $user = $request->user();
 
         if (! AgentAccess::canWrite($user)) {
-            return Response::error('這個連結只有讀取權限。請使用者到「AI 與代理」設定頁開啟修改權限。');
+            return Response::error(AgentAccess::READ_ONLY);
         }
 
         $document = CareerDocument::fromUser($user);

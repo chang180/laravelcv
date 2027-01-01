@@ -17,6 +17,8 @@ use Livewire\Component;
 #[Layout('components.layouts.app', ['title' => 'AI 記憶'])]
 class CareerNotes extends Component
 {
+    public const AGENT_REQUEST = '請用 LaravelCV 的 get_memories 看我還有哪些面試問答沒準備，再用你記得的、我的工作經歷幫我補齊。不確定或不記得的先問我，內容給我看過、我同意後再用 save_memory 存進去。';
+
     public string $content = '';
 
     public bool $aiEditsNotes = true;
@@ -99,7 +101,9 @@ class CareerNotes extends Component
     {
         return view('livewire.career-notes', [
             'notes' => $this->user()->careerNotes()->whereNull('topic')->latest('id')->get(),
-            'hasNotes' => $this->user()->careerNotes()->exists()]);
+            'hasNotes' => $this->user()->careerNotes()->exists(),
+            'hasAgent' => $this->user()->agentConnections()->exists(),
+        ]);
     }
 
     private function note(int $noteId): CareerNote

@@ -1,13 +1,17 @@
 <div>
     <h1 class="text-3xl font-bold">AI 記憶</h1>
-    <p class="mt-2 max-w-[62ch] text-muted">沒寫在履歷上、但希望 AI 知道的事。AI 會用這裡的內容回答面試官，所以只放你願意說的事。原文加密保存，只在這一頁顯示，不會出現在公開頁或下載檔，外部代理也讀不到。</p>
+    <p class="mt-2 max-w-[62ch] text-muted">沒寫在履歷上、但希望 AI 知道的事。AI 會用這裡的內容回答面試官，所以只放你願意說的事。原文加密保存，不會出現在公開頁或下載檔。</p>
     <div class="mt-6 max-w-2xl">
-        <flux:switch wire:model.live="aiEditsNotes" align="left" label="讓 AI 助理整理記憶" description="聊到履歷上沒有的經歷時，助理可以提議新增或修改記憶。你按下套用才會儲存。關閉後，助理只會參考，不會提議修改。" />
+        <flux:switch wire:model.live="aiEditsNotes" align="left" label="讓 AI 整理記憶" description="站內助理的修改要你按下套用才會儲存。你連結的外部代理可以讀取記憶，有修改權限的會直接儲存。關閉後，站內助理只能參考，外部代理完全讀不到。" />
         @if ($aiEditsNotes)
             <div class="mt-5 flex flex-wrap gap-2">
                 <flux:button variant="primary" :href="route('assistant', ['start' => 'answers'])" wire:navigate>請助理一題一題問我</flux:button>
                 @if ($hasNotes)<flux:button :href="route('assistant', ['start' => 'notes'])" wire:navigate>請助理整理現有的記憶</flux:button>@endif
             </div>
+
+            <h2 class="mt-10 text-xl font-bold">從你慣用的 AI 帶進來</h2>
+            <p class="mt-1 text-muted">Claude、ChatGPT 等 AI 可能已經記得你的工作經歷。@if ($hasAgent)把這段話貼給它，就能直接補進這裡。@else先<a href="{{ route('settings.ai') }}" wire:navigate class="text-link">連結外部代理</a>，再把這段話貼給它。@endif</p>
+            <x-copy-line :text="App\Livewire\CareerNotes::AGENT_REQUEST" class="mt-4" />
         @endif
     </div>
 

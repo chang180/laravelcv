@@ -26,7 +26,7 @@
             </div>
             <div class="flex flex-col gap-1">
                 <dt class="text-muted">它可以</dt>
-                <dd>讀取履歷與作品集，包含未公開的作品。看不到你的密碼，也不能改變履歷是否公開。</dd>
+                <dd>讀取履歷與作品集，包含未公開的作品@if ($user->ai_edits_notes)，以及 AI 記憶@endif。看不到你的密碼，也不能改變履歷是否公開。</dd>
             </div>
         </dl>
 
@@ -38,7 +38,7 @@
             <input type="hidden" name="client_id" value="{{ $client->getKey() }}">
             <input type="hidden" name="auth_token" value="{{ $authToken }}">
 
-            <flux:checkbox name="can_write" value="1" checked label="也允許修改" description="變更會立即生效，每次都留下可還原的版本。" />
+            <flux:checkbox name="can_write" value="1" checked label="也允許修改" description="變更會立即生效。履歷和作品集每次都留下可還原的版本，AI 記憶沒有歷史版本。" />
 
             <flux:button type="submit" variant="primary" class="w-full" x-bind:aria-disabled="sent"><span x-text="sent ? '處理中，請稍候' : '允許連結'">允許連結</span></flux:button>
         </form>

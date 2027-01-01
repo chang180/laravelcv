@@ -137,8 +137,13 @@ class MemoryDraft
         return false;
     }
 
-    public function apply(): void
+    /**
+     * @return array<int|string, string> The ids of the saved notes that have no topic.
+     */
+    public function apply(): array
     {
+        $ids = [];
+
         foreach ($this->changes as $key => $change) {
             $topic = $this->topic($key);
             $note = match (true) {
@@ -149,10 +154,16 @@ class MemoryDraft
 
             if ($change['after'] !== '') {
                 $note->fill(['content' => $change['after']])->save();
+
+                if ($topic === null) {
+                    $ids[$key] = (string) $note->id;
+                }
             } elseif ($note->exists) {
                 $note->delete();
             }
         }
+
+        return $ids;
     }
 
     /**
