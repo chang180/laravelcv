@@ -24,6 +24,8 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
  */
 class ResumeQuestions extends Component
 {
+    private const MAX_VACANCY_REPLIES = 10;
+
     public string $message = '';
 
     #[Locked]
@@ -58,8 +60,12 @@ class ResumeQuestions extends Component
         $interview = $this->interview();
         $text = trim($this->message);
 
+        if ($this->limitReached($interview) !== null) {
+            return;
+        }
+
         try {
-            if ($this->vacancyQuestion !== null || ($this->mode() === InterviewMode::VacancyFirst && ! $interview->isVacancyComplete())) {
+            if ($this->isAskingVacancy($interview)) {
                 $this->vacancyQuestion = (new VacancyAnalyst($this->user()))->read($interview, $this->vacancyQuestion ?? VacancyAnalyst::FIRST_QUESTION, $text);
             } else {
                 $interview->addEntry(['kind' => 'question', ...(new Interviewer($this->user()))->answer($text, $interview)]);
@@ -180,8 +186,29 @@ class ResumeQuestions extends Component
             'mode' => $this->mode(),
             'interview' => $interview,
             'replyDays' => $this->user()->thanks_after_days,
+            'limitReached' => $this->limitReached($interview),
+            'questionLimit' => $this->user()->questions_per_interview,
+            'remainingQuestions' => max(0, $this->user()->questions_per_interview - $interview->countEntries('question')),
+            'remainingVacancyReplies' => max(0, self::MAX_VACANCY_REPLIES - $interview->countEntries('vacancy')),
             'passages' => $interview->entries ? (new Interviewer($this->user()))->passages() : [],
         ]);
+    }
+
+    /**
+     * Keeps an interview within what the AI can take in. Returns what to tell the interviewer at the end.
+     */
+    private function limitReached(Interview $interview): ?string
+    {
+        return match (true) {
+            $interview->countEntries('question') >= $this->user()->questions_per_interview => '這次訪談的題數已經用完。想進一步了解，歡迎留下聯絡方式，由本人回覆你。',
+            $this->isAskingVacancy($interview) && $interview->countEntries('vacancy') >= self::MAX_VACANCY_REPLIES => '職缺說明先到這裡，內容都已經記下來。歡迎留下聯絡方式，由本人回覆你。',
+            default => null,
+        };
+    }
+
+    private function isAskingVacancy(Interview $interview): bool
+    {
+        return $this->vacancyQuestion !== null || ($this->mode() === InterviewMode::VacancyFirst && ! $interview->isVacancyComplete());
     }
 
     private function interview(): Interview

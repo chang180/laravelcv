@@ -196,3 +196,14 @@ test('可以設定感謝函期限與標記已聯絡', function () {
 
     expect($user->fresh()->thanks_after_days)->toBe(7)->and($interview->fresh()->replied_at)->not->toBeNull();
 });
+
+test('每次訪談的題數預設為 20，並可調整', function () {
+    $user = interviewee();
+
+    Livewire::actingAs($user)->test(Interviews::class)
+        ->assertSet('questionsPerInterview', 20)
+        ->set('questionsPerInterview', 50)->assertHasNoErrors()
+        ->set('questionsPerInterview', 250)->assertHasErrors('questionsPerInterview');
+
+    expect($user->fresh()->questions_per_interview)->toBe(50);
+});

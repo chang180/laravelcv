@@ -119,3 +119,35 @@ test('關閉提問後，已開啟的頁面也不能再送出', function () {
     $questions->call('send')->assertForbidden();
     Http::assertNothingSent();
 });
+
+test('題數用完後不再呼叫 AI，並請對方留下聯絡方式', function () {
+    $owner = candidate();
+    $owner->update(['questions_per_interview' => 5]);
+    $question = ['kind' => 'question', 'question' => '問', 'answer' => '答', 'sources' => []];
+    $interview = Interview::factory()->for($owner)->create(['entries' => array_fill(0, 4, $question)]);
+    Http::fake(['api.anthropic.com/*' => Http::response('{"stop_reason":"end_turn","content":[{"type":"text","text":"第五個回答 [[2]]"}]}')]);
+
+    Livewire::actingAs($owner)->test(ResumeQuestions::class, ['interviewId' => $interview->id])
+        ->assertSee('還可以問 1 題，共 5 題')
+        ->set('message', '第五題')->call('send')->assertSee('第五個回答')->assertSee('題數已經用完')
+        ->set('message', '第六題')->call('send')
+        ->call('end')->assertSee('留下聯絡方式');
+
+    Http::assertSentCount(1);
+    expect($interview->fresh()->countEntries('question'))->toBe(5);
+});
+
+test('職缺說明的來回次數也有上限，並顯示倒數', function () {
+    $owner = candidate();
+    $owner->update(['interview_mode' => InterviewMode::VacancyFirst]);
+    $reply = ['kind' => 'vacancy', 'question' => '問', 'answer' => '答'];
+    $interview = Interview::factory()->for($owner)->create(['vacancy' => ['fields' => [], 'declined' => []], 'entries' => array_fill(0, 10, $reply)]);
+    Http::fake();
+
+    Livewire::actingAs($owner)->test(ResumeQuestions::class, ['interviewId' => $interview->id])
+        ->assertSee('職缺說明先到這裡')->set('message', '再說一次')->call('send');
+
+    Livewire::test(ResumeQuestions::class)->assertSee('還可以回覆 10 次，之後可以問 20 題');
+
+    Http::assertNothingSent();
+});

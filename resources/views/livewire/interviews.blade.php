@@ -23,6 +23,13 @@
                 @endforeach
             </flux:radio.group>
             <div class="mt-8 max-w-xs">
+                <flux:select wire:model.live="questionsPerInterview" label="每次訪談最多回答" description="避免對話長到 AI 處理不了。對方會看到還剩幾題，用完後會請對方留下聯絡方式。職缺說明另外計算，最多 10 次。">
+                    @foreach (App\Livewire\Interviews::QUESTION_LIMITS as $limit)
+                        <flux:select.option :value="$limit">{{ $limit }} 題</flux:select.option>
+                    @endforeach
+                </flux:select>
+            </div>
+            <div class="mt-8 max-w-xs">
                 <flux:select wire:model.live="thanksAfterDays" label="沒有聯絡對方時，代寄感謝函" description="對方留下信箱後，過了這段時間還沒標記為已聯絡，網站會代你寄出。">
                     <flux:select.option value="">不寄</flux:select.option>
                     @foreach (App\Livewire\Interviews::THANKS_DAYS as $days)
