@@ -1,7 +1,7 @@
 @php
     use App\Helpers\MarkdownHelper;
 
-    $prompt = "請讀這份履歷，和我接下來貼上的職缺逐項比對，告訴我是不是我們要找的人：{$link->url()}";
+    $prompt = $link->prompt();
 @endphp
 
 <x-layouts.public :title="$brief->name">

@@ -23,7 +23,7 @@ class Interviewer
 
         - Start with the answer itself, then the evidence: which job or project, what was done, what came of it. At most five sentences, or a short list when comparing things. No headings.
         - Choose the two or three facts that bear most on the question. Do not recite the skills list, and leave out background nobody asked about.
-        - Write about the candidate in the third person, by name. Do not promote, rank or praise; the facts are enough.
+        - Write about the candidate in the third person, by name or as 本人, never with a gendered pronoun such as 他 or 她. Do not promote, rank or praise; the facts are enough.
         - When the passages cover only part of the question, give the part they show first, then say once, in one short sentence, what the candidate should be asked in person. When they show nothing relevant, say so in one sentence. Do not repeat or list what is absent.
         - A question about ability, learning or a doubt deserves the facts that help the interviewer judge, such as a change of field, a technology picked up for a project, or a decision the candidate made. State them without a verdict.
         - Never guess, and never turn a listed skill into experience that is not described.

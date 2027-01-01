@@ -12,7 +12,7 @@
                     <x-brand-mark style="--accent: #fff; --on-accent: var(--stage)" />
                     LaravelCV
                 </a>
-                <p class="display-type mt-auto pt-10 text-[clamp(3rem,6.2vw,6rem)] max-lg:hidden">會回答<br>問題的履歷</p>
+                <p class="display-type mt-auto pt-10 text-[clamp(3rem,6.2vw,6rem)] max-lg:hidden">給 AI 看的<br>履歷</p>
                 <img src="/images/answer-900.webp" srcset="/images/answer-900.webp 900w, /images/answer.webp 1800w" sizes="50vw" width="1800" height="1404" alt="" class="-mb-16 w-full max-lg:hidden">
             </div>
 

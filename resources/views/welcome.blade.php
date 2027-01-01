@@ -23,7 +23,7 @@
 @endphp
 
 <x-layouts.public
-    description="會回答問題的履歷。面試時讓對方直接提問，AI 依你的履歷與作品回答並附上出處；平常用 Claude、ChatGPT 等代理，說一句話就能更新。"
+    description="給 AI 看的履歷。人資把連結貼進 ChatGPT，附上職缺，就知道你是不是他們要找的人；平常用 Claude、ChatGPT 等代理，說一句話就能更新。"
     image="/images/og.jpg"
 >
     <x-slot:actions>
@@ -37,10 +37,10 @@
     <main>
         <section class="bg-stage text-white">
             <div class="mx-auto max-w-6xl px-5 pt-12 sm:px-8 sm:pt-16">
-                <h1 class="display-type text-[clamp(3.25rem,11.6vw,8.5rem)] leading-[1.02]">會回答問題<br class="sm:hidden">的履歷</h1>
+                <h1 class="display-type text-[clamp(3.25rem,11.6vw,8.5rem)] leading-[1.02]">給 AI 看的<br class="sm:hidden">履歷</h1>
                 <div class="mt-8 grid gap-x-10 gap-y-4 lg:grid-cols-[21rem_minmax(0,1fr)]">
                     <div class="relative z-10 lg:pt-6">
-                        <p class="text-lg text-pretty">面試時打開它，讓對方直接問。AI 依你的履歷與作品回答，每個答案都附上出處，沒寫的就說沒寫。</p>
+                        <p class="text-lg text-pretty">人資把你的連結貼進 ChatGPT，再附上職缺，就知道你是不是他們要找的人。</p>
                         <div class="mt-8 flex flex-wrap gap-3">
                             @guest
                                 <a href="{{ route('register') }}" class="stage-button bg-white text-[#15171a] hover:bg-white/85">建立我的履歷</a>
@@ -65,8 +65,31 @@
         </section>
 
         <div class="mx-auto max-w-6xl px-5 sm:px-8">
-            <section class="pt-24 sm:pt-32 lg:pt-44" x-data="{ current: 0, sources: @js(array_column($questions, 'sources')) }">
-                <h2 class="display-type text-4xl sm:text-5xl">換你當面試官</h2>
+            <section class="grid items-start gap-x-16 gap-y-10 pt-24 sm:pt-32 lg:grid-cols-2 lg:pt-44">
+                <div>
+                    <h2 class="display-type text-4xl sm:text-5xl">一個連結，馬上有結論</h2>
+                    <p class="mt-5 max-w-[34em] text-lg text-muted">對方不用註冊，也不用登入。履歷、作品細節和你準備好的面試回答都在連結裡，AI 打開就能逐項比對職缺，連落差也會說清楚。</p>
+                    <p class="mt-4 max-w-[34em] text-lg text-muted">你決定連結有效幾天，也可以隨時撤銷。哪個 AI 讀過、有沒有人提問，你都看得到。</p>
+                </div>
+                <figure class="bg-surface p-5 sm:p-7">
+                    <p class="ms-auto w-fit max-w-[88%] bg-ink px-4 py-2 text-paper">這是應徵者給的連結，附上我們的職缺。是我們要找的人嗎？</p>
+                    <p class="mt-6 text-2xl font-bold">建議約面談</p>
+                    <p class="mt-1 text-muted">金流經驗符合，帶人經驗要當面確認。</p>
+                    <ul class="mt-4">
+                        @foreach ([['信用卡與超商金流串接', '符合'], ['交易異常處理', '符合'], ['高流量系統調校', '部分符合'], ['帶領三人以上團隊', '沒有提到']] as [$requirement, $status])
+                            <li class="flex items-baseline justify-between gap-6 border-t py-3">
+                                <span>{{ $requirement }}</span>
+                                <span @class(['shrink-0 text-sm', 'font-bold' => $status === '符合', 'text-muted' => $status === '部分符合', 'font-bold text-accent' => $status === '沒有提到'])>{{ $status }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <figcaption class="text-sm text-muted">示範內容</figcaption>
+                </figure>
+            </section>
+
+            <section class="mt-24 sm:mt-32" x-data="{ current: 0, sources: @js(array_column($questions, 'sources')) }">
+                <h2 class="display-type text-4xl sm:text-5xl">想多問，它會回答</h2>
+                <p class="mt-5 max-w-[38em] text-lg text-muted">對方或對方的 AI 可以接著提問。回答只依據你寫過的內容，並附上出處，沒寫的就說沒寫。</p>
                 <div class="mt-8 grid items-start gap-x-16 gap-y-10 lg:grid-cols-2">
                     <div>
                         <ul>
@@ -95,7 +118,7 @@
                                 </li>
                             @endforeach
                         </ul>
-                        <p class="mt-5 max-w-[36em] text-muted">這是示範內容。實際使用時，提問區只在你登入後出現在自己的公開履歷上，由你決定什麼時候給人問，其他訪客看到的是一般的履歷。</p>
+                        <p class="mt-5 max-w-[36em] text-muted">這是示範內容。提問區只出現在你傳出去的連結，或你登入後的公開履歷，其他訪客看到的是一般的履歷。</p>
                     </div>
                     <div class="bg-surface p-5 sm:p-7" aria-hidden="true">
                         @foreach ($sheet as $key => [$section, $title, $text])
@@ -114,17 +137,17 @@
 
             <section class="mt-24 sm:mt-32">
                 <h2 class="display-type text-4xl sm:text-5xl">履歷沒寫的，先告訴它</h2>
-                <p class="mt-5 max-w-[38em] text-lg text-muted">專案的來龍去脈、轉職的原因、在意的條件，都可以存成 AI 記憶。原文只有你在後台看得到，面試時 AI 會用自己的話回答。</p>
+                <p class="mt-5 max-w-[38em] text-lg text-muted">專案的來龍去脈、轉職的原因、在意的條件，都可以存成 AI 記憶。你慣用的 AI 也能連進來，把它已經知道的直接補上。</p>
                 <div class="mt-8 grid gap-5 md:grid-cols-2">
                     <div class="border-2 border-accent p-5 sm:p-7">
                         <p class="text-lg text-pretty">對帳工具是我主動提的，因為客服每天要花兩小時人工核對。</p>
-                        <p class="mt-5 font-bold text-accent">可以用來回答</p>
-                        <p class="text-muted">面試官問起時，AI 能說明這段背景，並註明是本人補充。</p>
+                        <p class="mt-5 font-bold text-accent">面試基本問答</p>
+                        <p class="text-muted">先準備好常問的題目。建立連結時，由你決定要不要附上原文。</p>
                     </div>
                     <div class="border-2 border-dashed p-5 sm:p-7">
                         <p class="text-lg text-pretty">希望每週至少兩天遠端，低於這個條件就不考慮。</p>
-                        <p class="mt-5 font-bold">只留給自己</p>
-                        <p class="text-muted">站內助理幫你準備面試時會參考，不會送給回答面試官的 AI。</p>
+                        <p class="mt-5 font-bold">其他記憶</p>
+                        <p class="text-muted">原文不會給對方看到。被問到相關的事，AI 會用自己的話回答，並註明是本人補充。</p>
                     </div>
                 </div>
             </section>
@@ -132,23 +155,18 @@
             <section class="mt-24 grid items-start gap-x-16 gap-y-10 sm:mt-32 lg:grid-cols-2">
                 <div>
                     <h2 class="display-type text-4xl sm:text-5xl">它也會反問對方</h2>
-                    <p class="mt-5 max-w-[34em] text-lg text-muted">開放提問之前，AI 先請對方說明職務、工作內容和必要條件，說得不夠就繼續問。要不要設這道門檻，由你決定。</p>
+                    <p class="mt-5 max-w-[34em] text-lg text-muted">回答問題之前，AI 先請對方說明職務、工作內容和必要條件，說得不夠就繼續問。要不要設這道門檻，由你決定。</p>
                     <p class="mt-4 max-w-[34em] text-lg text-muted">結束後你會收到一份訪談記錄：對方在找什麼、問了哪些問題，以及逐項比對的媒合程度。這份分析不會給對方看到。</p>
                 </div>
                 <figure class="bg-surface p-5 sm:p-7">
-                    <figcaption class="flex flex-wrap items-baseline justify-between gap-x-6">
-                        <span class="text-lg font-bold">支付平台，後端工程師</span>
-                        <span class="text-4xl font-bold tabular-nums">63%</span>
-                    </figcaption>
-                    <ul class="mt-4">
-                        @foreach ([['信用卡與超商金流串接', '符合'], ['交易異常處理', '符合'], ['高流量系統調校', '部分符合'], ['帶領三人以上團隊', '履歷沒有提到']] as [$requirement, $status])
-                            <li class="flex items-baseline justify-between gap-6 border-t py-3">
-                                <span>{{ $requirement }}</span>
-                                <span @class(['shrink-0 text-sm', 'font-bold' => $status === '符合', 'text-muted' => $status === '部分符合', 'font-bold text-accent' => $status === '履歷沒有提到'])>{{ $status }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
-                    <p class="text-sm text-muted">示範內容</p>
+                    <div class="flex flex-col items-start gap-3">
+                        <p class="max-w-[88%] bg-paper px-4 py-2">想找什麼樣的人？</p>
+                        <p class="max-w-[88%] self-end bg-ink px-4 py-2 text-paper">後端工程師，負責金流串接</p>
+                        <p class="max-w-[88%] bg-paper px-4 py-2">必要條件有哪些？例如年資、技術或帶人經驗。</p>
+                        <p class="max-w-[88%] self-end bg-ink px-4 py-2 text-paper">PHP 三年以上，處理過交易異常</p>
+                        <p class="max-w-[88%] bg-paper px-4 py-2">了解，可以開始提問了。</p>
+                    </div>
+                    <figcaption class="mt-5 text-sm text-muted">示範內容</figcaption>
                 </figure>
             </section>
 

@@ -83,6 +83,15 @@ class InterviewLink extends Model
         return route('interview-link.show', $this->token);
     }
 
+    /**
+     * What a recruiter pastes into their AI. It asks for the comparison itself, because a careful AI
+     * treats instructions on the page as content.
+     */
+    public function prompt(): string
+    {
+        return "請讀這份履歷，和我附上的職缺逐項比對，標出符合、部分符合和沒有提到的條件並說明依據，最後告訴我值不值得約面談：{$this->url()}";
+    }
+
     public function isExpired(): bool
     {
         return $this->expires_at->isPast();
