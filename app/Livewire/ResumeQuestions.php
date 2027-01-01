@@ -2,8 +2,10 @@
 
 namespace App\Livewire;
 
+use App\Events\CareerChanged;
 use App\Mail\InterviewFinished;
 use App\Models\Interview;
+use App\Models\InterviewLink;
 use App\Models\User;
 use App\Support\Ai\AiException;
 use App\Support\Ai\Interviewer;
@@ -12,19 +14,24 @@ use App\Support\InterviewMode;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
- * Lets an interviewer question the résumé while its owner is signed in, after describing the
- * vacancy if the owner wants that. It always uses the signed-in user's own résumé and AI service.
+ * Lets an interviewer question the résumé, after describing the vacancy if the owner wants that.
+ * The owner is either signed in on this computer or has sent an interview link.
  *
  * Nothing of the owner's private analysis may be rendered here: the interviewer is looking.
  */
 class ResumeQuestions extends Component
 {
     private const MAX_VACANCY_REPLIES = 10;
+
+    /** The link the interviewer came through; null when the owner is signed in here. */
+    #[Locked]
+    public ?int $linkId = null;
 
     public string $message = '';
 
@@ -46,8 +53,13 @@ class ResumeQuestions extends Component
 
     public function mount(): void
     {
+        // A recruiter who reloads the page carries on where they were.
+        if ($this->linkId !== null) {
+            $this->interviewId = $this->link()->interviews()->whereNull('ended_at')->find(session("interview-link.{$this->linkId}"))?->id;
+        }
+
         if ($this->mode() === InterviewMode::VacancyFirst && ! $this->interview()->isVacancyComplete()) {
-            $this->vacancyQuestion = VacancyAnalyst::FIRST_QUESTION;
+            $this->vacancyQuestion = VacancyAnalyst::questionFor($this->interview());
         }
     }
 
@@ -64,6 +76,18 @@ class ResumeQuestions extends Component
             return;
         }
 
+        if ($this->link()?->isExpired()) {
+            $this->addError('message', '這個連結已經過期，不能再提問了。你仍然可以結束訪談並留下聯絡方式。');
+
+            return;
+        }
+
+        if ($this->linkId !== null && ! RateLimiter::attempt("interview-link:{$this->linkId}", 12, fn (): bool => true)) {
+            $this->addError('message', '問得有點快，請過一分鐘再試。');
+
+            return;
+        }
+
         try {
             if ($this->isAskingVacancy($interview)) {
                 $this->vacancyQuestion = (new VacancyAnalyst($this->user()))->read($interview, $this->vacancyQuestion ?? VacancyAnalyst::FIRST_QUESTION, $text);
@@ -71,13 +95,19 @@ class ResumeQuestions extends Component
                 $interview->addEntry(['kind' => 'question', ...(new Interviewer($this->user()))->answer($text, $interview)]);
             }
         } catch (AiException $exception) {
-            $this->addError('message', $exception->getMessage());
+            $this->addError('message', $this->linkId === null ? $exception->getMessage() : '現在沒辦法回答，請稍後再試。');
 
             return;
         }
 
         $interview->save();
         $this->interviewId = $interview->id;
+
+        if ($this->linkId !== null && $interview->wasRecentlyCreated) {
+            session(["interview-link.{$this->linkId}" => $interview->id]);
+            CareerChanged::dispatch($this->user(), 'interview-started', $this->link()->name());
+        }
+
         $this->message = '';
         $this->dispatch('interview-moved', target: 'entry');
     }
@@ -138,7 +168,7 @@ class ResumeQuestions extends Component
             'contact' => $hasContact ? ['name' => trim($this->contactName), 'email' => $this->contactEmail] : null,
             'thanks_due_at' => $hasContact && $days ? now()->addDays($days) : null,
         ]);
-        $this->reset();
+        $this->resetExcept('linkId');
         $this->endedId = $interview->id;
         $this->dispatch('interview-ended');
         $this->dispatch('interview-moved', target: 'top');
@@ -178,7 +208,7 @@ class ResumeQuestions extends Component
 
     public function startOver(): void
     {
-        $this->reset();
+        $this->resetExcept('linkId');
         $this->mount();
     }
 
@@ -192,8 +222,8 @@ class ResumeQuestions extends Component
             'replyDays' => $this->user()->thanks_after_days,
             'limitReached' => $this->limitReached($interview),
             'questionLimit' => $this->user()->questions_per_interview,
-            'remainingQuestions' => max(0, $this->user()->questions_per_interview - $interview->countEntries('question')),
-            'remainingVacancyReplies' => max(0, self::MAX_VACANCY_REPLIES - $interview->countEntries('vacancy')),
+            'remainingQuestions' => $this->remainingQuestions($interview),
+            'remainingVacancyReplies' => $this->remainingVacancyReplies($interview),
             'passages' => $interview->entries ? (new Interviewer($this->user()))->passages() : [],
         ]);
     }
@@ -204,10 +234,22 @@ class ResumeQuestions extends Component
     private function limitReached(Interview $interview): ?string
     {
         return match (true) {
-            $interview->countEntries('question') >= $this->user()->questions_per_interview => '這次訪談的題數已經用完。想進一步了解，歡迎留下聯絡方式，由本人回覆你。',
-            $this->isAskingVacancy($interview) && $interview->countEntries('vacancy') >= self::MAX_VACANCY_REPLIES => '職缺說明先到這裡，內容都已經記下來。歡迎留下聯絡方式，由本人回覆你。',
+            $this->remainingQuestions($interview) === 0 => '這次訪談的題數已經用完。想進一步了解，歡迎留下聯絡方式，由本人回覆你。',
+            $this->isAskingVacancy($interview) && $this->remainingVacancyReplies($interview) === 0 => '職缺說明先到這裡，內容都已經記下來。歡迎留下聯絡方式，由本人回覆你。',
             default => null,
         };
+    }
+
+    private function remainingQuestions(Interview $interview): int
+    {
+        return $this->link()?->remainingQuestions() ?? max(0, $this->user()->questions_per_interview - $interview->countEntries('question'));
+    }
+
+    private function remainingVacancyReplies(Interview $interview): int
+    {
+        $remaining = max(0, self::MAX_VACANCY_REPLIES - $interview->countEntries('vacancy'));
+
+        return min($remaining, $this->link()?->remainingVacancyReplies() ?? $remaining);
     }
 
     private function isAskingVacancy(Interview $interview): bool
@@ -218,7 +260,7 @@ class ResumeQuestions extends Component
     private function interview(): Interview
     {
         return $this->interviewId === null
-            ? $this->user()->interviews()->make(['vacancy' => ['fields' => [], 'declined' => []], 'entries' => []])
+            ? $this->user()->interviews()->make(['vacancy' => ['fields' => [], 'declined' => []], 'entries' => []])->forceFill(['interview_link_id' => $this->linkId])
             : $this->user()->interviews()->findOrFail($this->interviewId);
     }
 
@@ -227,9 +269,17 @@ class ResumeQuestions extends Component
         return $this->user()->interview_mode;
     }
 
+    /**
+     * A revoked link is gone, so the page stops working at once.
+     */
+    private function link(): ?InterviewLink
+    {
+        return $this->linkId === null ? null : once(fn (): InterviewLink => InterviewLink::query()->with('user')->findOrFail($this->linkId));
+    }
+
     private function user(): User
     {
         /** @var User */
-        return Auth::user() ?? abort(403);
+        return $this->link()?->user ?? Auth::user() ?? abort(403);
     }
 }

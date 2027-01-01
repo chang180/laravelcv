@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\InterviewLinkController;
 use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\ResumeExportController;
 use App\Livewire\AiSettings;
@@ -18,6 +19,12 @@ Route::get('/@{slug}/docx', [ResumeExportController::class, 'docx'])->name('resu
 Route::get('/@{slug}/exports', [ResumeExportController::class, 'all'])->name('resume.exports');
 Route::get('/p/{slug}', [PublicProfileController::class, 'portfolio'])->name('portfolio.public');
 Route::get('/p/{slug}/project/{project}', [PublicProfileController::class, 'project'])->name('portfolio.project.detail');
+
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('/i/{token}', [InterviewLinkController::class, 'show'])->name('interview-link.show');
+    Route::get('/i/{token}/text', [InterviewLinkController::class, 'text'])->name('interview-link.text');
+    Route::get('/i/{token}/ask', [InterviewLinkController::class, 'ask'])->middleware('throttle:20,1,ask')->name('interview-link.ask');
+});
 
 Route::middleware('auth')->group(function () {
     Volt::route('resume', 'resume.dashboard')->name('resume.dashboard');

@@ -7,8 +7,11 @@
 
 <div>
     <h1 class="text-3xl font-bold">訪談記錄</h1>
-    <p class="mt-2 max-w-[62ch] text-muted">面試時打開<a href="{{ route('resume.public', $user->resume->slug) }}" target="_blank" class="text-link">你的公開履歷</a>，讓對方提問。問答、職缺和媒合分析都會留在這裡，只有你看得到。</p>
+    <p class="mt-2 max-w-[62ch] text-muted">傳連結給對方，或在面試時打開<a href="{{ route('resume.public', $user->resume->slug) }}" target="_blank" class="text-link">你的公開履歷</a>，讓對方提問。問答、職缺和媒合分析都會留在這裡，只有你看得到。</p>
 
+    <div class="mt-8 border-t-2 border-ink pt-6"><livewire:interview-links /></div>
+
+    <h2 class="mt-16 border-t-2 border-ink pt-6 text-2xl font-bold">提問設定</h2>
     @if (! $hasAi)
         <div class="mt-8 max-w-2xl border-t-2 border-ink pt-5">
             <h2 class="text-xl font-bold">先設定網站使用的 AI 服務</h2>
@@ -24,13 +27,13 @@
             </div>
         @endif
         <div class="mt-8 max-w-2xl">
-            <flux:radio.group wire:model.live="mode" label="公開履歷上的提問區" description="只有你登入時才會出現，其他訪客看不到。">
+            <flux:radio.group wire:model.live="mode" label="提問區" description="出現在你傳出去的連結裡。公開履歷上只有你登入時才會出現。">
                 @foreach (InterviewMode::cases() as $option)
                     <flux:radio :value="$option->value" :label="$option->label()" :description="$option->description()" />
                 @endforeach
             </flux:radio.group>
             <div class="mt-8 max-w-xs">
-                <flux:select wire:model.live="questionsPerInterview" label="每次訪談最多回答" description="避免對話長到 AI 處理不了。對方會看到還剩幾題，用完後會請對方留下聯絡方式。職缺說明另外計算，最多 10 次。">
+                <flux:select wire:model.live="questionsPerInterview" label="每次訪談最多回答" description="同一個連結的人和 AI 共用這個題數。避免對話長到 AI 處理不了。對方會看到還剩幾題，用完後會請對方留下聯絡方式。職缺說明另外計算，最多 10 次。">
                     @foreach (App\Livewire\Interviews::QUESTION_LIMITS as $limit)
                         <flux:select.option :value="$limit">{{ $limit }} 題</flux:select.option>
                     @endforeach
@@ -50,7 +53,8 @@
         </div>
     @endif
 
-    <ul class="mt-12">
+    <h2 class="mt-16 text-2xl font-bold">記錄</h2>
+    <ul class="mt-5">
         @forelse ($interviews as $interview)
             @php
                 $fields = $interview->vacancy['fields'];
@@ -65,6 +69,7 @@
                         <span>
                             <span class="block text-xl font-bold">{{ implode('，', array_filter([$fields['company'] ?? null, $fields['position'] ?? null])) ?: '沒有說明職缺' }}</span>
                             <span class="text-sm text-muted">
+                                @if ($interview->link){{ $interview->link->name() }}{{ $interview->is_by_agent ? '，由對方的 AI 提問' : '' }}｜@elseif ($interview->is_by_agent)由對方的 AI 提問｜@endif
                                 @if ($percent !== null)
                                     職缺要求 {{ array_sum($counts) }} 項：符合 {{ $counts['met'] ?? 0 }}，部分符合 {{ $counts['partial'] ?? 0 }}，沒有提到 {{ $counts['missing'] ?? 0 }}
                                 @else
@@ -72,7 +77,7 @@
                                 @endif
                             </span>
                         </span>
-                        <span class="text-sm text-muted tabular-nums">{{ $interview->created_at->timezone('Asia/Taipei')->format('Y.m.d H:i') }}@if (! $interview->ended_at)，中途離開@elseif ($interview->contact && ! $interview->replied_at && ! $interview->thanked_at)<span class="font-bold text-accent">，等你聯絡</span>@endif</span>
+                        <span class="text-sm text-muted tabular-nums">{{ $interview->created_at->timezone('Asia/Taipei')->format('Y.m.d H:i') }}@if (! $interview->ended_at && ! $interview->is_by_agent)，中途離開@elseif ($interview->contact && ! $interview->replied_at && ! $interview->thanked_at)<span class="font-bold text-accent">，等你聯絡</span>@endif</span>
                     </summary>
 
                     <div class="grid gap-x-16 gap-y-10 pt-3 pb-10 lg:grid-cols-2">
