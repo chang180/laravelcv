@@ -131,10 +131,12 @@ test('題數用完後不再呼叫 AI，並請對方留下聯絡方式', function
         ->assertSee('還可以問 1 題，共 5 題')
         ->set('message', '第五題')->call('send')->assertSee('第五個回答')->assertSee('題數已經用完')
         ->set('message', '第六題')->call('send')
-        ->call('end')->assertSee('留下聯絡方式');
+        ->assertSeeHtml('wire:model="contactEmail"')->assertDontSee('回到提問')
+        ->set('contactEmail', 'hr@example.test')->call('finish')->assertHasNoErrors()->assertSee('已經留給本人了');
 
     Http::assertSentCount(1);
-    expect($interview->fresh()->countEntries('question'))->toBe(5);
+    expect($interview->fresh()->countEntries('question'))->toBe(5)
+        ->and($interview->fresh()->contact['email'])->toBe('hr@example.test');
 });
 
 test('職缺說明的來回次數也有上限，並顯示倒數', function () {

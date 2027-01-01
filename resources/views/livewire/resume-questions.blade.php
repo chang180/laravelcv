@@ -18,19 +18,11 @@
     @elseif ($isLeaving)
         <h2 id="resume-questions-title" class="text-2xl font-bold">方便的話，留下聯絡方式</h2>
         <p class="mt-2 max-w-[60ch] text-muted">只會給本人看，用來和你進一步聯絡。@if ($replyDays){{ $replyDays }} 天內沒有進一步安排的話，你會收到一封感謝函。@endif</p>
-        <form wire:submit="finish" class="mt-6 flex max-w-md flex-col gap-5">
-            <flux:input wire:model="contactEmail" type="email" label="電子郵件" autocomplete="off" />
-            <flux:input wire:model="contactName" label="姓名（選填）" autocomplete="off" />
-            <div class="flex flex-wrap gap-2">
-                <flux:button type="submit" variant="primary">結束訪談</flux:button>
-                <flux:button variant="ghost" wire:click="finishWithoutContact">不留，直接結束</flux:button>
-                <flux:button variant="ghost" wire:click="resume">回到提問</flux:button>
-            </div>
-        </form>
+        @include('livewire.partials.interview-contact-form', ['canGoBack' => true])
     @else
         <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <h2 id="resume-questions-title" class="text-2xl font-bold">{{ $mode === InterviewMode::VacancyFirst && $missing ? '先聊聊你們的職缺' : '直接問這份履歷' }}</h2>
-            @if ($interview->exists)<button type="button" wire:click="end" wire:loading.attr="disabled" wire:target="send" class="text-link cursor-pointer text-sm">結束訪談</button>@endif
+            @if ($interview->exists && ! $limitReached)<button type="button" wire:click="end" wire:loading.attr="disabled" wire:target="send" class="text-link cursor-pointer text-sm">結束訪談</button>@endif
         </div>
         <p class="mt-2 max-w-[60ch] text-muted">
             {{ $mode === InterviewMode::VacancyFirst && $missing ? 'AI 了解職缺後，就能針對你們的需求回答關於這份履歷的問題。' : 'AI 依履歷與公開的作品回答，並附上出處。' }}職缺說明與問答會留給本人參考。
@@ -79,7 +71,10 @@
         @if ($limitReached)
             <div class="mt-6 border-t pt-5">
                 <p class="max-w-[62ch] text-lg font-bold">{{ $limitReached }}</p>
-                @if ($interview->exists)<div class="mt-4"><flux:button variant="primary" wire:click="end">結束訪談</flux:button></div>@endif
+                @if ($interview->exists)
+                    <p class="mt-1 max-w-[60ch] text-muted">只會給本人看，用來和你進一步聯絡。@if ($replyDays){{ $replyDays }} 天內沒有進一步安排的話，你會收到一封感謝函。@endif</p>
+                    @include('livewire.partials.interview-contact-form', ['canGoBack' => false])
+                @endif
             </div>
         @else
         <form wire:submit="send" class="mt-6 flex flex-col gap-3">
