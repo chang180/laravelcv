@@ -79,6 +79,7 @@ class ResumeQuestions extends Component
         $interview->save();
         $this->interviewId = $interview->id;
         $this->message = '';
+        $this->dispatch('interview-moved', target: 'entry');
     }
 
     public function describeVacancy(): void
@@ -102,12 +103,14 @@ class ResumeQuestions extends Component
     {
         $this->resetValidation();
         $this->isLeaving = $this->interviewId !== null;
+        $this->dispatch('interview-moved', target: 'top');
     }
 
     public function resume(): void
     {
         $this->resetValidation();
         $this->isLeaving = false;
+        $this->dispatch('interview-moved', target: 'entry');
     }
 
     public function finishWithoutContact(): void
@@ -138,6 +141,7 @@ class ResumeQuestions extends Component
         $this->reset();
         $this->endedId = $interview->id;
         $this->dispatch('interview-ended');
+        $this->dispatch('interview-moved', target: 'top');
     }
 
     /**
