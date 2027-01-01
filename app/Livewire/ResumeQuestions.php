@@ -53,7 +53,7 @@ class ResumeQuestions extends Component
 
     public function send(): void
     {
-        abort_if($this->mode() === InterviewMode::Off, 403);
+        abort_if($this->mode() === InterviewMode::Off || $this->user()->missingInterviewTopics() !== [], 403);
         $this->validate(['message' => 'required|string|max:12000'], ['message.required' => '請先輸入內容。', 'message.max' => '內容太長，請縮短到 12,000 字以內。']);
         set_time_limit(180);
 

@@ -114,7 +114,7 @@
 
             <section class="mt-24 sm:mt-32">
                 <h2 class="display-type text-4xl sm:text-5xl">履歷沒寫的，先告訴它</h2>
-                <p class="mt-5 max-w-[38em] text-lg text-muted">專案的來龍去脈、轉職的原因、在意的條件，都可以存成 AI 記憶。內容只有你在後台看得到，每一則也由你決定面試時能不能用。</p>
+                <p class="mt-5 max-w-[38em] text-lg text-muted">專案的來龍去脈、轉職的原因、在意的條件，都可以存成 AI 記憶。原文只有你在後台看得到，面試時 AI 會用自己的話回答。</p>
                 <div class="mt-8 grid gap-5 md:grid-cols-2">
                     <div class="border-2 border-accent p-5 sm:p-7">
                         <p class="text-lg text-pretty">對帳工具是我主動提的，因為客服每天要花兩小時人工核對。</p>

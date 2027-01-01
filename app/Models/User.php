@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\InterviewMode;
+use App\Support\InterviewTopic;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Collection;
@@ -28,6 +29,7 @@ use Laravel\Passport\HasApiTokens;
  * @property string|null $slug 使用者唯一標識符
  * @property InterviewMode $interview_mode 公開履歷的提問方式
  * @property int $questions_per_interview 每次訪談最多回答幾題
+ * @property bool $ai_edits_notes 站內助理可以提議修改記憶
  * @property int|null $thanks_after_days 幾天沒有聯絡提問者就代寄感謝函；null 為不寄
  * @property string $email 電子郵件
  * @property string|null $avatar 使用者頭像路徑
@@ -66,6 +68,7 @@ class User extends Authenticatable implements OAuthenticatable
         'google_linked_at',
         'interview_mode',
         'questions_per_interview',
+        'ai_edits_notes',
         'thanks_after_days',
     ];
 
@@ -75,6 +78,7 @@ class User extends Authenticatable implements OAuthenticatable
     protected $attributes = [
         'interview_mode' => 'vacancy-first',
         'questions_per_interview' => 20,
+        'ai_edits_notes' => true,
     ];
 
     /**
@@ -100,6 +104,7 @@ class User extends Authenticatable implements OAuthenticatable
             'password_set_at' => 'datetime',
             'password' => 'hashed',
             'interview_mode' => InterviewMode::class,
+            'ai_edits_notes' => 'boolean',
         ];
     }
 
@@ -156,6 +161,16 @@ class User extends Authenticatable implements OAuthenticatable
     public function interviews(): HasMany
     {
         return $this->hasMany(Interview::class);
+    }
+
+    /**
+     * @return list<InterviewTopic> Common interview questions the user still has to prepare.
+     */
+    public function missingInterviewTopics(): array
+    {
+        $prepared = $this->careerNotes()->whereNotNull('topic')->get()->pluck('topic')->all();
+
+        return array_values(array_filter(InterviewTopic::required(), fn (InterviewTopic $topic): bool => ! in_array($topic, $prepared, true)));
     }
 
     /**

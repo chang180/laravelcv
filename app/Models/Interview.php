@@ -93,6 +93,14 @@ class Interview extends Model
     }
 
     /**
+     * @return list<string> What the interviewer asked about the candidate.
+     */
+    public function questions(): array
+    {
+        return array_column(array_filter($this->entries, fn (array $entry): bool => $entry['kind'] === 'question'), 'question');
+    }
+
+    /**
      * @param  'vacancy'|'question'  $kind
      */
     public function countEntries(string $kind): int

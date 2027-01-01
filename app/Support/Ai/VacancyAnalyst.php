@@ -38,7 +38,7 @@ class VacancyAnalyst
         Compare a vacancy with a candidate, for the candidate to read after the interview. Call save_assessment once. Do not reply with text.
 
         - requirements: split what the vacancy asks for into separate, checkable items, at most 12. Use "met" only when a passage describes doing it, "partial" when it is only listed as a skill or is closely related, and "missing" when nothing shows it. In evidence, name the job or project, or say what is not shown.
-        - terms: compare the offered terms with the wishes in the candidate's private notes, one short sentence each. Leave empty when the notes state no wishes.
+        - terms: compare the offered terms with the wishes in the candidate's notes, one short sentence each. Leave empty when the notes state no wishes.
         - prepare: up to 5 concrete things to prepare or to ask the company next, based on the gaps and on what the interviewer asked about.
         - summary: two or three sentences on what they are looking for and what they seemed to care about most.
         - Be candid: a gap the candidate knows about is more useful than encouragement. Never invent facts.
@@ -108,7 +108,7 @@ class VacancyAnalyst
             'vacancy_conversation' => $this->vacancyTalk($interview),
             'questions_asked' => array_column(array_filter($interview->entries, fn (array $entry): bool => $entry['kind'] === 'question'), 'question'),
             'candidate_passages' => array_column((new Interviewer($this->user))->passages(), 'content'),
-            'candidate_private_notes' => $this->user->careerNotes()->oldest('id')->get()->pluck('content'),
+            'candidate_notes' => $this->user->careerNotes()->oldest('id')->get()->map->forAi(),
         ], [
             'summary' => ['required', 'string', 'max:3000'],
             'requirements' => ['required', 'array', 'min:1', 'max:30'],

@@ -34,8 +34,10 @@
     </x-slot:actions>
 
     <main class="print-page mx-auto max-w-5xl px-5 pt-10 sm:px-8 sm:pt-16">
-        @if ($canBeQuestioned)
+        @if ($wantsQuestions && $missingTopics === 0)
             <livewire:resume-questions />
+        @elseif ($wantsQuestions)
+            <p class="print-hide mb-12 bg-surface p-5">提問區還沒開放，還有 {{ $missingTopics }} 題面試基本問答要準備。這段只有你看得到。<a href="{{ route('notes') }}" class="text-link">現在準備</a></p>
         @endif
         <x-resume.sheet :$data :$user />
     </main>

@@ -3,11 +3,16 @@
         '看過整份履歷，告訴我最該先改的三個地方',
         '把工作經驗改寫得更具體，只用現有的事實',
         '依照作品內容，整理技能分組',
+        '請一題一題問我，幫我準備面試基本問答。',
         '我要貼一則職缺，請幫我對照並調整履歷：',
     ];
 @endphp
 
-<div x-data x-on:assistant-continue.window="$wire.step()">
+<div x-data x-on:assistant-continue.window="$wire.step()"
+    x-init="
+        const handedOver = sessionStorage.getItem('assistant-message');
+        if (handedOver) { $wire.message = handedOver; sessionStorage.removeItem('assistant-message'); }
+    ">
     <div class="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
         <h1 class="text-3xl font-bold">AI 助理</h1>
         @if ($credential)
@@ -28,7 +33,7 @@
         <div @class(['mt-8 grid items-start gap-x-12 gap-y-10', 'lg:grid-cols-2' => $changes])>
             <section aria-label="對話" @class(['max-w-3xl' => ! $changes])>
                 @if (! $entries)
-                    <p class="text-muted">說你想改什麼，或從這裡開始。助理的修改會先列給你看，按下套用才會更新履歷。</p>
+                    <p class="text-muted">說你想改什麼，或從這裡開始。助理的修改會先列給你看，按下套用才會儲存。</p>
                     <ul class="mt-5">
                         @foreach ($prompts as $prompt)
                             <li class="border-t last:border-b"><button type="button" x-on:click="$wire.message = @js($prompt); $nextTick(() => document.getElementById('assistant-message').focus())" class="w-full cursor-pointer py-3 text-start hover:text-accent">{{ $prompt }}</button></li>
@@ -83,7 +88,7 @@
                         </div>
                     </div>
                     @if ($isOutdated)
-                        <p class="mt-3 border-s-3 border-accent ps-3" role="alert">你在助理動筆之後又改過履歷，為避免覆蓋，這份草稿不能套用。請捨棄後再請助理修改一次。</p>
+                        <p class="mt-3 border-s-3 border-accent ps-3" role="alert">你在助理動筆之後又改過內容，為避免覆蓋，這份草稿不能套用。請捨棄後再請助理修改一次。</p>
                     @endif
                     <div class="mt-5 flex flex-col gap-6">
                         @foreach ($changes as $index => $change)

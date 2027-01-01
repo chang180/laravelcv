@@ -19,7 +19,7 @@ class CareerNotes extends Component
 {
     public string $content = '';
 
-    public string $canBeTold = '0';
+    public bool $aiEditsNotes = true;
 
     #[Locked]
     public ?int $editingId = null;
@@ -27,12 +27,22 @@ class CareerNotes extends Component
     #[Locked]
     public ?int $deletingId = null;
 
+    public function mount(): void
+    {
+        $this->aiEditsNotes = $this->user()->ai_edits_notes;
+    }
+
+    public function updatedAiEditsNotes(): void
+    {
+        $this->user()->update(['ai_edits_notes' => $this->aiEditsNotes]);
+        Flux::toast('已儲存', variant: 'success');
+    }
+
     public function save(): void
     {
         $this->content = trim($this->content);
         $this->validate([
             'content' => 'required|string|max:'.CareerNote::MAX_LENGTH,
-            'canBeTold' => 'required|in:0,1',
         ], [
             'content.required' => '請先寫下內容。',
             'content.max' => '一則記憶最多 2,000 字，可以拆成幾則。',
@@ -40,13 +50,13 @@ class CareerNotes extends Component
 
         $note = $this->editingId ? $this->note($this->editingId) : $this->user()->careerNotes()->make();
 
-        if (! $note->exists && $this->user()->careerNotes()->count() >= CareerNote::MAX_PER_USER) {
+        if (! $note->exists && $this->user()->careerNotes()->whereNull('topic')->count() >= CareerNote::MAX_PER_USER) {
             $this->addError('content', '最多可以存 50 則，請先刪除或合併用不到的記憶。');
 
             return;
         }
 
-        $note->fill(['content' => $this->content, 'can_be_told' => $this->canBeTold === '1'])->save();
+        $note->fill(['content' => $this->content])->save();
         $this->cancel();
         Flux::toast('已儲存', variant: 'success');
     }
@@ -57,12 +67,11 @@ class CareerNotes extends Component
         $this->resetValidation();
         $this->editingId = $note->id;
         $this->content = $note->content;
-        $this->canBeTold = $note->can_be_told ? '1' : '0';
     }
 
     public function cancel(): void
     {
-        $this->reset('content', 'canBeTold', 'editingId');
+        $this->reset('content', 'editingId');
         $this->resetValidation();
     }
 
@@ -88,12 +97,14 @@ class CareerNotes extends Component
 
     public function render(): View
     {
-        return view('livewire.career-notes', ['notes' => $this->user()->careerNotes()->latest('id')->get()]);
+        return view('livewire.career-notes', [
+            'notes' => $this->user()->careerNotes()->whereNull('topic')->latest('id')->get(),
+            'hasNotes' => $this->user()->careerNotes()->exists()]);
     }
 
     private function note(int $noteId): CareerNote
     {
-        return $this->user()->careerNotes()->findOrFail($noteId);
+        return $this->user()->careerNotes()->whereNull('topic')->findOrFail($noteId);
     }
 
     private function user(): User

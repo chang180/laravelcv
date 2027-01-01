@@ -14,7 +14,7 @@ beforeEach(fn () => Http::preventStrayRequests());
 
 function candidate(AiProvider $provider = AiProvider::Anthropic, array $secret = ['key' => 'sk-test']): User
 {
-    $user = User::factory()->create(['slug' => 'owner', 'interview_mode' => InterviewMode::Open]);
+    $user = User::factory()->preparedForInterviews()->create(['slug' => 'owner', 'interview_mode' => InterviewMode::Open]);
     $user->aiCredential()->create(['provider' => $provider, 'model' => 'test-model', 'secret' => $secret, 'hint' => 'test']);
     $user->resume->update(['slug' => 'owner', 'is_public' => true, 'experience' => [
         ['id' => 'exp-1', 'company' => '甲公司', 'position' => '工程師', 'start_date' => '2020-01-01', 'current' => true, 'description' => '串接金流'],

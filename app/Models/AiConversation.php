@@ -16,11 +16,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property list<object> $transcript 以物件保存，才能原樣（含空物件）送回供應商
  * @property list<array<string, mixed>> $entries
  * @property array<string, mixed>|null $draft
+ * @property array<int|string, array{before: string, after: string}>|null $memory_draft 尚未套用的記憶
  * @property string|null $base_hash
  */
 class AiConversation extends Model
 {
-    protected $fillable = ['provider', 'model', 'status', 'transcript', 'entries', 'draft', 'base_hash'];
+    protected $fillable = ['provider', 'model', 'status', 'transcript', 'entries', 'draft', 'memory_draft', 'base_hash'];
 
     /**
      * @return array<string, string>
@@ -32,6 +33,7 @@ class AiConversation extends Model
             'transcript' => 'encrypted:object',
             'entries' => 'encrypted:array',
             'draft' => 'encrypted:array',
+            'memory_draft' => 'encrypted:array',
         ];
     }
 
