@@ -42,4 +42,12 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    /*
+     * Use a ChatGPT plan for the assistant. OpenAI allows this only for apps running on the
+     * user's own computer; remotely hosted sites need OpenAI's approval first.
+     */
+    'chatgpt' => [
+        'enabled' => env('CHATGPT_PLAN_ENABLED', env('APP_ENV') === 'local'),
+    ],
+
 ];

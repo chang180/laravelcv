@@ -17,8 +17,8 @@ test('edit page preview renders stored summary markdown as html', function () {
         ->test('resume.edit')
         ->assertSee('測試標題')
         ->assertSee('粗體文字')
-        ->assertSee('text-2xl font-bold', false)
-        ->assertDontSee('# 測試標題');
+        ->assertSee('<h1>測試標題</h1>', false)
+        ->assertSee('<strong>粗體文字</strong>', false);
 });
 
 test('edit page preview updates when summary state changes', function () {
@@ -29,19 +29,18 @@ test('edit page preview updates when summary state changes', function () {
         ->set('summary', "## 新標題\n\n*斜體*")
         ->assertSee('新標題')
         ->assertSee('斜體')
-        ->assertSee('text-xl font-bold', false);
+        ->assertSee('<h2>新標題</h2>', false);
 });
 
-test('edit page receives summary updates from markdown editor event', function () {
+test('raw html in a summary is not rendered', function () {
     $user = User::factory()->create();
 
     Volt::actingAs($user)
         ->test('resume.edit')
-        ->dispatch('update-parent-summary', content: "# 事件標題\n\n段落文字")
-        ->assertSet('summary', "# 事件標題\n\n段落文字")
-        ->assertSee('事件標題')
-        ->assertSee('段落文字')
-        ->assertDontSee('# 事件標題');
+        ->set('summary', '安全內容 <img src=x onerror=alert(1)> [連結](javascript:alert(1))')
+        ->assertSee('安全內容')
+        ->assertDontSee('<img src=x', false)
+        ->assertDontSee('href="javascript:', false);
 });
 
 test('public resume preview preserves single line breaks in summary', function () {

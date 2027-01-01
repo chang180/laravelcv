@@ -1,374 +1,175 @@
 <?php
-use function Livewire\Volt\{state, mount, layout};
-use App\Models\Resume;
 
-layout('components.layouts.app');
+use App\Support\CareerDocument;
+use Flux\Flux;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Layout;
+use Livewire\Volt\Component;
 
-state(['resume' => null, 'isPublic' => false]);
+new #[Layout('components.layouts.app', ['title' => '總覽'])] class extends Component {
+    public bool $isPublic = false;
 
-mount(function () {
-    $this->resume = auth()->user()->resume;
-    if ($this->resume) {
-        $this->isPublic = (int) $this->resume->is_public;
-    } else {
-        $this->resume = null;
-        $this->isPublic = false;
+    public bool $isEditingAddress = false;
+
+    public string $address = '';
+
+    public function mount(): void
+    {
+        $this->isPublic = auth()->user()->resume->is_public;
+        $this->address = auth()->user()->resume->slug;
     }
-});
 
-$edit = function () {
-    return $this->redirect(route('resume.edit'), navigate: true);
-};
-
-
-$updateVisibility = function ($value) {
-    $value = (int) $value;
-    $this->resume->update(['is_public' => $value]);
-    $this->isPublic = $value;
-    
-    // 刷新履歷資料以確保狀態同步
-    $this->resume = $this->resume->fresh();
-    
-    // 觸發事件通知側邊欄更新
-    $this->dispatch('resume-visibility-updated', [
-        'isPublic' => $value == 1
-    ]);
-};
-
-$create = function () {
-    $user = auth()->user();
-    $baseSlug = \Illuminate\Support\Str::slug($user->name);
-    $slug = $baseSlug;
-    $counter = 1;
-    
-    // 確保 slug 的唯一性
-    while (\App\Models\Resume::where('slug', $slug)->exists()) {
-        $slug = $baseSlug . '-' . $counter;
-        $counter++;
-    }
-    
-    $resume = $user
-        ->resume()
-        ->create([
-            'title' => $user->name . ' 的履歷',
-            'slug' => $slug,
-            'summary' => '',
-            'education' => [],
-            'experience' => [],
-            'is_public' => false,
+    /**
+     * The résumé and the portfolio share one name in their public addresses.
+     */
+    public function saveAddress(): void
+    {
+        $user = auth()->user();
+        $this->address = Str::lower(trim($this->address));
+        $this->validate([
+            'address' => [
+                'required', 'string', 'min:3', 'max:60', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/',
+                Rule::unique('resumes', 'slug')->ignore($user->resume->id),
+                Rule::unique('users', 'slug')->ignore($user->id),
+            ],
+        ], [
+            'address.unique' => '這個名稱已經有人使用。',
+            'address.*' => '請用 3 到 60 個小寫英文字母、數字或連字號，例如 wang-xiaoming。',
         ]);
 
-    return $this->redirect(route('resume.edit'), navigate: true);
-};
+        DB::transaction(function () use ($user): void {
+            $user->resume->update(['slug' => $this->address]);
+            $user->update(['slug' => $this->address]);
+        });
+        $this->isEditingAddress = false;
+        Flux::toast('網址已更改', variant: 'success');
+    }
 
-$logout = function () {
-    auth()->logout();
-    request()->session()->invalidate();
-    request()->session()->regenerateToken();
-    
-    return $this->redirect('/login', navigate: true);
-};
+    public function updatedIsPublic(bool $value): void
+    {
+        auth()->user()->resume->update(['is_public' => $value]);
+        Flux::toast($value ? '履歷已公開' : '履歷已改為不公開', variant: 'success');
+    }
 
-?>
+    /**
+     * What an employer would still miss, most important first.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<array{text: string, url: string}>
+     */
+    private function suggestions(array $data): array
+    {
+        $projects = collect($data['projects'])->where('is_published', true);
+        $unsummarised = $projects->where('summary', '')->count();
+        $edit = fn (string $tab): string => route('resume.edit', ['tab' => $tab]);
 
-<div class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
-    <!-- Header Section -->
-    <div class="relative bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-b border-slate-200/50 dark:border-slate-700/50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h1 class="text-3xl font-bold bg-gradient-to-r from-slate-900 to-slate-600 dark:from-slate-100 dark:to-slate-400 bg-clip-text text-transparent">
-                        履歷管理中心
-                    </h1>
-                    <p class="mt-2 text-slate-600 dark:text-slate-400">
-                        管理您的履歷，打造專業形象
-                    </p>
-                </div>
-                <div class="flex items-center space-x-4">
-                    <!-- Dark Mode Toggle -->
-                    <button 
-                        x-data="{ 
-                            darkMode: $flux.appearance === 'dark',
-                            toggle() { 
-                                this.darkMode = !this.darkMode;
-                                $flux.appearance = this.darkMode ? 'dark' : 'light';
-                            }
-                        }"
-                        @click="toggle()"
-                        class="p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 transition-all duration-200 hover:scale-105"
-                        title="切換深色模式"
-                    >
-                        <i x-show="!darkMode" class="fas fa-moon text-slate-600 dark:text-slate-400 text-lg"></i>
-                        <i x-show="darkMode" class="fas fa-sun text-yellow-500 text-lg"></i>
-                    </button>
-                    
-                    <!-- User Profile Dropdown -->
-                    <flux:dropdown>
-                        <flux:button variant="outline" class="flex items-center space-x-2 transition-all duration-200 hover:scale-105">
-                            <img src="{{ auth()->user()->avatarUrl() }}" alt="{{ auth()->user()->name }}" class="w-6 h-6 rounded-full">
-                            <span class="hidden sm:block">{{ auth()->user()->name }}</span>
-                            <i class="fas fa-chevron-down text-xs"></i>
-                        </flux:button>
-                        <flux:menu>
-                            <flux:menu.item :href="route('settings.profile')" icon="user">
-                                個人資料
-                            </flux:menu.item>
-                            <flux:menu.item :href="route('settings.password')" icon="lock-closed">
-                                修改密碼
-                            </flux:menu.item>
-                            <flux:menu.item :href="route('settings.appearance')" icon="paint-brush">
-                                外觀設定
-                            </flux:menu.item>
-                            <flux:menu.separator />
-                            <flux:menu.item href="#" wire:click="logout" icon="arrow-right-start-on-rectangle">
-                                登出
-                            </flux:menu.item>
-                        </flux:menu>
-                    </flux:dropdown>
-                </div>
-            </div>
+        return array_values(array_filter([
+            $data['headline'] === '' ? ['text' => '寫一句專業定位，讓人一眼知道你做什麼', 'url' => $edit('basic')] : null,
+            $data['contact']['email'] === '' ? ['text' => '加上聯絡信箱，公開履歷目前沒有直接聯絡你的方式', 'url' => $edit('basic')] : null,
+            $data['summary'] === '' ? ['text' => '補上簡介', 'url' => $edit('basic')] : null,
+            $data['experience'] === [] ? ['text' => '新增工作經驗', 'url' => $edit('experience')] : null,
+            $data['skills'] === [] ? ['text' => '列出技能', 'url' => $edit('skills')] : null,
+            $projects->isEmpty() ? ['text' => '新增第一件作品', 'url' => route('portfolio.manage')] : null,
+            $unsummarised ? ['text' => "有 {$unsummarised} 件公開作品還沒有摘要", 'url' => route('portfolio.manage')] : null,
+        ]));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function with(): array
+    {
+        $user = auth()->user();
+        $data = CareerDocument::fromUser($user)->toArray();
+
+        return [
+            'user' => $user,
+            'resume' => $user->resume,
+            'suggestions' => $this->suggestions($data),
+            'projectCount' => collect($data['projects'])->where('is_published', true)->count(),
+            'versions' => $user->resume->history(5),
+            'agents' => $user->agentConnections()->with('client')->latest('last_used_at')->get(),
+            'hasAssistant' => $user->aiCredential()->exists(),
+        ];
+    }
+}; ?>
+
+<div>
+    <h1 class="text-3xl font-bold">履歷管理中心</h1>
+
+    <section class="mt-8 grid gap-x-12 gap-y-6 border-t-2 border-ink pt-5 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <div class="min-w-0">
+            <h2 class="text-xl font-bold">{{ $resume->title ?: $user->name }}</h2>
+            @if ($resume->headline)<p>{{ $resume->headline }}</p>@endif
+            <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <a class="text-link break-all" href="{{ route('resume.public', $resume->slug) }}" target="_blank">{{ route('resume.public', $resume->slug) }}</a>
+                <button type="button" x-data="copyable(@js(route('resume.public', $resume->slug)))" x-on:click="copy" class="cursor-pointer text-sm font-medium text-accent"><span x-text="copied ? '已複製' : '複製連結'">複製連結</span></button>
+                <button type="button" wire:click="$set('isEditingAddress', true)" class="cursor-pointer text-sm font-medium text-accent">更改網址</button>
+            </p>
+            @if ($isEditingAddress)
+                <form wire:submit="saveAddress" class="mt-3 flex max-w-xl flex-wrap items-start gap-3">
+                    <div class="min-w-60 flex-1">
+                        <flux:input wire:model="address" label="公開網址的名稱" description="履歷與作品集共用。更改後，先前給出去的連結會失效。" />
+                    </div>
+                    <div class="flex w-full gap-2">
+                        <flux:button type="submit" variant="primary" size="sm">更改網址</flux:button>
+                        <flux:button size="sm" variant="ghost" wire:click="$set('isEditingAddress', false)">取消</flux:button>
+                    </div>
+                </form>
+            @endif
+            <p class="mt-2 text-sm text-muted">履歷瀏覽 {{ number_format($resume->views) }} 次，公開作品 {{ $projectCount }} 件</p>
         </div>
-    </div>
-
-    <!-- Main Content -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <!-- Left Column - Resume Management -->
-            <div class="lg:col-span-2 space-y-6">
-                <!-- Resume Card -->
-                <div class="bg-white/70 dark:bg-slate-800/70 backdrop-blur-sm rounded-2xl shadow-xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden">
-                    <div class="p-8">
-                        @if ($resume)
-                            <div x-data="{
-                                resume: @js($resume ?? []),
-                                isPublic: Number(@js($resume?->is_public ?? 0)),
-                                slug: @js($resume?->slug ?? ''),
-                                title: @js($resume?->title ?? '')
-                            }" class="space-y-6">
-                                <!-- Resume Header -->
-                                <div class="flex items-start justify-between">
-                                    <div class="flex items-center space-x-4">
-                                        <div class="p-3 bg-gradient-to-r from-blue-500 to-purple-500 rounded-xl">
-                                            <i class="fas fa-file-alt text-white text-xl"></i>
-                                        </div>
-                                        <div>
-                                            <h3 class="text-2xl font-bold text-slate-900 dark:text-slate-100" x-text="title"></h3>
-                                            <div class="flex items-center space-x-2 mt-1">
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
-                                                      :class="isPublic == 1 ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'"
-                                                      x-text="isPublic == 1 ? '公開' : '私人'">
-                                                </span>
-                                                <span class="text-sm text-slate-500 dark:text-slate-400" x-text="'@' + slug"></span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Quick Actions -->
-                                    <div class="flex items-center space-x-2">
-                                        <flux:button wire:click="edit" variant="primary" size="sm">
-                                            <i class="fas fa-edit mr-2"></i>
-                                            編輯
-                                        </flux:button>
-                                        @if($resume && $resume->is_public)
-                                            <flux:button :href="route('resume.public', ['slug' => $resume->slug])" target="_blank" variant="outline" size="sm">
-                                                <i class="fas fa-eye mr-2"></i>
-                                                預覽
-                                            </flux:button>
-                                        @endif
-                                    </div>
-                                </div>
-
-                                <!-- Resume Stats -->
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div class="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 rounded-xl p-8 border border-blue-200/50 dark:border-blue-700/50 hover:shadow-lg transition-all duration-300 hover:scale-105">
-                                        <div class="text-center">
-                                            <div class="flex justify-center mb-4">
-                                                <div class="p-4 bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl shadow-lg">
-                                                    <i class="fas fa-graduation-cap text-white text-2xl"></i>
-                                                </div>
-                                            </div>
-                                            <p class="text-lg font-medium text-blue-700 dark:text-blue-300 mb-2">學歷項目</p>
-                                            <p class="text-4xl font-bold text-blue-900 dark:text-blue-100" x-text="resume.education ? resume.education.length : 0"></p>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 rounded-xl p-8 border border-green-200/50 dark:border-green-700/50 hover:shadow-lg transition-all duration-300 hover:scale-105">
-                                        <div class="text-center">
-                                            <div class="flex justify-center mb-4">
-                                                <div class="p-4 bg-gradient-to-r from-green-500 to-green-600 rounded-xl shadow-lg">
-                                                    <i class="fas fa-briefcase text-white text-2xl"></i>
-                                                </div>
-                                            </div>
-                                            <p class="text-lg font-medium text-green-700 dark:text-green-300 mb-2">工作經驗</p>
-                                            <p class="text-4xl font-bold text-green-900 dark:text-green-100" x-text="resume.experience ? resume.experience.length : 0"></p>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 rounded-xl p-8 border border-purple-200/50 dark:border-purple-700/50 hover:shadow-lg transition-all duration-300 hover:scale-105">
-                                        <div class="text-center">
-                                            <div class="flex justify-center mb-4">
-                                                <div class="p-4 bg-gradient-to-r from-purple-500 to-purple-600 rounded-xl shadow-lg">
-                                                    <i class="fas fa-eye text-white text-2xl"></i>
-                                                </div>
-                                            </div>
-                                            <p class="text-lg font-medium text-purple-700 dark:text-purple-300 mb-2">履歷瀏覽</p>
-                                            <p class="text-4xl font-bold text-purple-900 dark:text-purple-100">{{ $resume->views ?? 0 }}</p>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 rounded-xl p-8 border border-orange-200/50 dark:border-orange-700/50 hover:shadow-lg transition-all duration-300 hover:scale-105">
-                                        <div class="text-center">
-                                            <div class="flex justify-center mb-4">
-                                                <div class="p-4 bg-gradient-to-r from-orange-500 to-orange-600 rounded-xl shadow-lg">
-                                                    <i class="fas fa-folder-open text-white text-2xl"></i>
-                                                </div>
-                                            </div>
-                                            <p class="text-lg font-medium text-orange-700 dark:text-orange-300 mb-2">作品集瀏覽</p>
-                                            <p class="text-4xl font-bold text-orange-900 dark:text-orange-100">{{ auth()->user()->projects->sum('views') }}</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Visibility Toggle -->
-                                <div class="bg-gradient-to-r from-slate-50 to-slate-100 dark:from-slate-700/50 dark:to-slate-800/50 rounded-xl p-6 border border-slate-200/50 dark:border-slate-600/50">
-                                    <div class="flex items-center justify-between">
-                                        <div class="flex items-center space-x-3">
-                                            <div class="p-2 bg-gradient-to-r from-amber-500 to-orange-500 rounded-lg">
-                                                <i class="fas fa-globe text-white text-sm"></i>
-                                            </div>
-                                            <div>
-                                                <h4 class="text-sm font-semibold text-slate-900 dark:text-slate-100">公開狀態</h4>
-                                                <p class="text-xs text-slate-600 dark:text-slate-400">控制履歷的公開可見性</p>
-                                            </div>
-                                        </div>
-                                        <flux:radio.group x-model="isPublic" variant="segmented" class="bg-white dark:bg-slate-700 p-1 rounded-lg shadow-sm"
-                                            wire:change="updateVisibility($event.target.value)">
-                                            <flux:radio value="1" icon="eye" class="transition-all duration-200">
-                                                公開
-                                            </flux:radio>
-                                            <flux:radio value="0" icon="eye-slash" class="transition-all duration-200">
-                                                私人
-                                            </flux:radio>
-                                        </flux:radio.group>
-                                    </div>
-                                </div>
-                            </div>
-                        @else
-                            <!-- No Resume State -->
-                            <div class="text-center py-12">
-                                <div class="mx-auto w-24 h-24 bg-gradient-to-r from-blue-100 to-purple-100 dark:from-blue-900/50 dark:to-purple-900/50 rounded-full flex items-center justify-center mb-6">
-                                    <i class="fas fa-file-alt text-3xl text-blue-600 dark:text-blue-400"></i>
-                                </div>
-                                <h3 class="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">還沒有履歷</h3>
-                                <p class="text-slate-600 dark:text-slate-400 mb-8 max-w-md mx-auto">
-                                    開始建立您的第一份專業履歷，讓您的職涯更加精彩！
-                                </p>
-                                <flux:button wire:click="create" variant="primary" size="lg">
-                                    <i class="fas fa-plus mr-2"></i>
-                                    建立履歷
-                                </flux:button>
-                            </div>
-                        @endif
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right Column - Quick Actions & Settings -->
-            <div class="space-y-6">
-                <!-- Quick Actions -->
-                <div class="bg-white/70 dark:bg-slate-800/70 backdrop-blur-sm rounded-2xl shadow-xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden">
-                    <div class="bg-gradient-to-r from-blue-500 to-purple-600 p-4">
-                        <h3 class="text-lg font-semibold text-white flex items-center">
-                            <i class="fas fa-bolt mr-2"></i>
-                            快速操作
-                        </h3>
-                    </div>
-                    <div class="p-6">
-                        <div class="space-y-4">
-                            <flux:button href="{{ route('resume.edit') }}" variant="outline" class="w-full justify-start group hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all duration-200 hover:scale-105">
-                                <div class="flex items-center">
-                                    <div class="p-2 bg-blue-100 dark:bg-blue-900/50 rounded-lg mr-3 group-hover:bg-blue-200 dark:group-hover:bg-blue-800/50 transition-colors">
-                                        <i class="fas fa-edit text-blue-600 dark:text-blue-400"></i>
-                                    </div>
-                                    <span>編輯履歷</span>
-                                </div>
-                            </flux:button>
-                            
-                            
-                            @if($resume && $resume->is_public)
-                                <flux:button :href="route('resume.public', ['slug' => $resume->slug])" target="_blank" variant="outline" class="w-full justify-start group hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all duration-200 hover:scale-105">
-                                    <div class="flex items-center">
-                                        <div class="p-2 bg-purple-100 dark:bg-purple-900/50 rounded-lg mr-3 group-hover:bg-purple-200 dark:group-hover:bg-purple-800/50 transition-colors">
-                                            <i class="fas fa-eye text-purple-600 dark:text-purple-400"></i>
-                                        </div>
-                                        <span>預覽履歷</span>
-                                    </div>
-                                </flux:button>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Account Settings -->
-                <div class="bg-white/70 dark:bg-slate-800/70 backdrop-blur-sm rounded-2xl shadow-xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden">
-                    <div class="bg-gradient-to-r from-indigo-500 to-pink-600 p-4">
-                        <h3 class="text-lg font-semibold text-white flex items-center">
-                            <i class="fas fa-user-cog mr-2"></i>
-                            帳戶設定
-                        </h3>
-                    </div>
-                    <div class="p-6">
-                        <div class="space-y-4">
-                            <flux:button href="/settings/profile" variant="outline" class="w-full justify-start group hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-all duration-200 hover:scale-105">
-                                <div class="flex items-center">
-                                    <div class="p-2 bg-indigo-100 dark:bg-indigo-900/50 rounded-lg mr-3 group-hover:bg-indigo-200 dark:group-hover:bg-indigo-800/50 transition-colors">
-                                        <i class="fas fa-user text-indigo-600 dark:text-indigo-400"></i>
-                                    </div>
-                                    <span>個人資料</span>
-                                </div>
-                            </flux:button>
-                            
-                            <flux:button href="/settings/password" variant="outline" class="w-full justify-start group hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200 hover:scale-105">
-                                <div class="flex items-center">
-                                    <div class="p-2 bg-red-100 dark:bg-red-900/50 rounded-lg mr-3 group-hover:bg-red-200 dark:group-hover:bg-red-800/50 transition-colors">
-                                        <i class="fas fa-lock text-red-600 dark:text-red-400"></i>
-                                    </div>
-                                    <span>密碼設定</span>
-                                </div>
-                            </flux:button>
-                            
-                            <flux:button href="/settings/appearance" variant="outline" class="w-full justify-start group hover:bg-pink-50 dark:hover:bg-pink-900/20 transition-all duration-200 hover:scale-105">
-                                <div class="flex items-center">
-                                    <div class="p-2 bg-pink-100 dark:bg-pink-900/50 rounded-lg mr-3 group-hover:bg-pink-200 dark:group-hover:bg-pink-800/50 transition-colors">
-                                        <i class="fas fa-palette text-pink-600 dark:text-pink-400"></i>
-                                    </div>
-                                    <span>外觀設定</span>
-                                </div>
-                            </flux:button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Tips & Help -->
-                <div class="bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 rounded-2xl shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-300 hover:scale-105">
-                    <div class="p-6 text-white relative">
-                        <div class="absolute top-4 right-4">
-                            <i class="fas fa-lightbulb text-yellow-300 text-2xl opacity-50"></i>
-                        </div>
-                        <h3 class="text-lg font-semibold mb-3 flex items-center">
-                            <i class="fas fa-star mr-2 text-yellow-300"></i>
-                            專業建議
-                        </h3>
-                        <p class="text-blue-100 text-sm leading-relaxed mb-4">
-                            定期更新您的履歷內容，保持資訊的時效性。公開履歷可以讓更多雇主發現您！
-                        </p>
-                        <div class="flex items-center text-xs text-blue-200">
-                            <i class="fas fa-shield-alt mr-2"></i>
-                            <span>您的資料受到安全保護</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="lg:text-end">
+            <flux:switch wire:model.live="isPublic" label="公開履歷" class="lg:ms-auto" align="left" />
+            <p class="mt-1 text-sm text-muted">{{ $isPublic ? '知道連結的人都能看到。' : '目前只有你看得到。' }}</p>
         </div>
+    </section>
+
+    <div class="mt-12 grid gap-x-12 gap-y-12 lg:grid-cols-2">
+        <section>
+            <h2 class="text-xl font-bold">可以再加強的地方</h2>
+            <ul class="mt-3">
+                @forelse ($suggestions as $suggestion)
+                    <li class="border-t last:border-b"><a href="{{ $suggestion['url'] }}" wire:navigate class="block py-3 hover:text-accent">{{ $suggestion['text'] }}</a></li>
+                @empty
+                    <li class="border-y py-3 text-muted">主要內容都齊了。</li>
+                @endforelse
+            </ul>
+        </section>
+
+        <section>
+            <h2 class="text-xl font-bold">AI 與代理</h2>
+            <ul class="mt-3">
+                <li class="border-t">
+                    <a href="{{ $hasAssistant ? route('assistant') : route('settings.ai') }}" wire:navigate class="block py-3 hover:text-accent">{{ $hasAssistant ? '請站內助理修改履歷' : '設定站內助理' }}</a>
+                </li>
+                @foreach ($agents as $agent)
+                    <li class="flex flex-wrap justify-between gap-x-4 border-t py-3">
+                        <span>{{ $agent->client?->name ?? '已移除的代理' }}<span class="ms-2 text-sm text-muted">{{ $agent->can_write ? '可修改' : '唯讀' }}</span></span>
+                        <span class="text-sm text-muted">{{ $agent->last_used_at ? $agent->last_used_at->locale('zh_TW')->diffForHumans().'使用' : '尚未使用' }}</span>
+                    </li>
+                @endforeach
+                <li class="border-y"><a href="{{ route('settings.ai') }}" wire:navigate class="block py-3 hover:text-accent">連結外部代理</a></li>
+            </ul>
+        </section>
+
+        <section class="lg:col-span-2">
+            <div class="flex items-baseline justify-between">
+                <h2 class="text-xl font-bold">最近的變更</h2>
+                <a class="text-link text-sm text-muted" href="{{ route('resume.edit', ['tab' => 'history']) }}" wire:navigate>全部版本</a>
+            </div>
+            <ul class="mt-3">
+                @forelse ($versions as ['version' => $version, 'summary' => $summary])
+                    <li class="flex flex-wrap justify-between gap-x-6 border-t py-3 last:border-b">
+                        <span class="line-clamp-2 max-w-[60ch]">{{ $summary }}</span>
+                        <span class="text-sm text-muted tabular-nums">{{ $version->created_at->timezone('Asia/Taipei')->format('Y.m.d H:i') }}</span>
+                    </li>
+                @empty
+                    <li class="border-y py-3 text-muted">還沒有變更紀錄。</li>
+                @endforelse
+            </ul>
+        </section>
     </div>
 </div>

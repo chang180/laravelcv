@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Password;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
 
-new #[Layout('components.layouts.auth')] class extends Component {
+new #[Layout('components.layouts.auth', ['title' => '忘記密碼'])] class extends Component {
     public string $email = '';
 
     /**
@@ -22,29 +22,12 @@ new #[Layout('components.layouts.auth')] class extends Component {
     }
 }; ?>
 
-<div class="flex flex-col gap-6">
-    <x-auth-header title="忘記密碼" description="輸入電子郵件以接收密碼重設連結" />
-
-    <!-- Session Status -->
-    <x-auth-session-status class="text-center" :status="session('status')" />
-
-    <form wire:submit="sendPasswordResetLink" class="flex flex-col gap-6">
-        <!-- 電子郵件 -->
-        <flux:input
-            wire:model="email"
-            label="{{ __('電子郵件地址') }}"
-            type="email"
-            name="email"
-            required
-            autofocus
-            placeholder="email@example.com"
-        />
-
-        <flux:button variant="primary" type="submit" class="w-full">{{ __('寄送密碼重設連結') }}</flux:button>
+<div class="flex flex-col gap-8">
+    <x-auth-header title="忘記密碼" description="輸入註冊的電子郵件，我們會寄出重設連結。" />
+    <x-auth-session-status :status="session('status')" />
+    <form wire:submit="sendPasswordResetLink" class="flex flex-col gap-5">
+        <flux:input wire:model="email" type="email" label="電子郵件" required autofocus autocomplete="email" />
+        <flux:button variant="primary" type="submit" class="w-full">寄出重設連結</flux:button>
     </form>
-
-    <div class="space-x-1 text-center text-sm text-zinc-400">
-        或返回
-        <x-text-link href="{{ route('login') }}">登入頁</x-text-link>
-    </div>
+    <p class="border-t pt-5"><x-text-link :href="route('login')">回到登入</x-text-link></p>
 </div>

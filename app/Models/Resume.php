@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Support\CareerDocument;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * 履歷模型
@@ -23,9 +26,11 @@ class Resume extends Model
     protected $fillable = [
         'user_id',
         'title',
+        'headline',
         'slug',
         'template',
         'summary',
+        'contact',
         'skills',
         'languages',
         'certifications',
@@ -41,6 +46,7 @@ class Resume extends Model
      * @var array<string, string>
      */
     protected $casts = [
+        'contact' => 'array',
         'experience' => 'array',
         'education' => 'array',
         'skills' => 'array',
@@ -62,25 +68,80 @@ class Resume extends Model
         return $this->hasMany(ResumeVersion::class);
     }
 
+    /**
+     * Record the saved state. Consecutive autosaves share one version.
+     */
     public function recordVersion(string $event = 'manual'): ResumeVersion
     {
-        $resume = $this->fresh() ?? $this;
+        $snapshot = $this->currentSnapshot();
+        $attributes = ['event' => Str::limit($event, 200, ''), 'title' => (string) $snapshot['title'], 'snapshot' => $snapshot];
+        $latest = $this->versions()->latest('id')->first();
 
-        return $this->versions()->create([
-            'event' => $event,
-            'title' => $resume->title,
-            'snapshot' => [
-                'title' => $resume->title,
-                'template' => $resume->template,
-                'summary' => $resume->summary,
-                'skills' => $resume->skills ?? [],
-                'languages' => $resume->languages ?? [],
-                'certifications' => $resume->certifications ?? [],
-                'education' => $resume->education ?? [],
-                'experience' => $resume->experience ?? [],
-                'is_public' => $resume->is_public,
-            ],
-        ]);
+        // Saving without changing anything is not a version worth keeping.
+        if ($latest && $latest->snapshot == $snapshot) {
+            return $latest;
+        }
+
+        if ($latest && $latest->event === $event && str_ends_with($event, '.autosaved') && $latest->created_at->isAfter(now()->subMinutes(15))) {
+            $latest->update($attributes);
+
+            return $latest;
+        }
+
+        return $this->versions()->create($attributes);
+    }
+
+    /**
+     * The latest versions, each with what it changed compared to the one before.
+     *
+     * @return Collection<int, array{version: ResumeVersion, changes: list<array<string, mixed>>, summary: string}>
+     */
+    public function history(int $limit): Collection
+    {
+        $versions = $this->versions()->latest('id')->limit($limit + 1)->get();
+
+        return $versions->take($limit)->map(function (ResumeVersion $version, int $index) use ($versions): array {
+            $previous = $versions->get($index + 1);
+            // Versions from before projects were included say nothing about them.
+            $comparable = $previous !== null && isset($previous->snapshot['projects']) === isset($version->snapshot['projects']);
+            $changes = $comparable
+                ? CareerDocument::diff(CareerDocument::normalizeSnapshot($previous->snapshot), CareerDocument::normalizeSnapshot($version->snapshot))
+                : [];
+
+            return [
+                'version' => $version,
+                'changes' => $changes,
+                'summary' => $changes === [] ? $version->label() : CareerDocument::summarize($changes),
+            ];
+        });
+    }
+
+    /**
+     * Update the newest version after a change that is not worth its own entry, such as an image.
+     */
+    public function refreshLatestVersion(): void
+    {
+        $this->versions()->latest('id')->first()?->update(['snapshot' => $this->currentSnapshot()]);
+    }
+
+    /**
+     * Make sure the state before a change can be restored, even if it was never recorded.
+     */
+    public function keepCurrentState(): void
+    {
+        $latest = $this->versions()->latest('id')->first();
+
+        if ($latest?->snapshot != $this->currentSnapshot()) {
+            $this->recordVersion('before-change');
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function currentSnapshot(): array
+    {
+        return CareerDocument::fromUser($this->user()->firstOrFail())->toArray();
     }
 
     /**
@@ -102,13 +163,5 @@ class Resume extends Model
         $this->increment('views');
 
         return true;
-    }
-
-    /**
-     * 增加履歷瀏覽數（舊方法，向後兼容）
-     */
-    public function incrementViews(): void
-    {
-        $this->increment('views');
     }
 }

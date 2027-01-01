@@ -1,9 +1,5 @@
-@props([
-    'status',
-])
+@props(['status'])
 
 @if ($status)
-    <div {{ $attributes->merge(['class' => 'font-medium text-sm text-green-600']) }}>
-        {{ $status }}
-    </div>
+    <p {{ $attributes->class('border-s-3 border-accent ps-3') }} role="status">{{ $status }}</p>
 @endif

@@ -1,5 +1,13 @@
-import Editor from '@toast-ui/editor';
-import '@toast-ui/editor/dist/toastui-editor.css';
-import '@toast-ui/editor/dist/theme/toastui-editor-dark.css';
+// Livewire and Flux bring their own scripts; this entry only holds small page behaviours.
 
-window.toastui = { Editor };
+document.addEventListener('alpine:init', () => {
+    /** Copy text and confirm it on the button for a moment. */
+    window.Alpine.data('copyable', (text) => ({
+        copied: false,
+        async copy() {
+            await navigator.clipboard.writeText(text);
+            this.copied = true;
+            setTimeout(() => (this.copied = false), 2000);
+        },
+    }));
+});

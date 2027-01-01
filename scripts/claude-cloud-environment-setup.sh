@@ -12,9 +12,12 @@ if [ ! -f .env ]; then
   php artisan key:generate --no-interaction
 fi
 
-if [ ! -f database/database.sqlite ]; then
-  touch database/database.sqlite
+if ! command -v mariadbd >/dev/null; then
+  apt-get update && apt-get install -y mariadb-server
 fi
+
+service mariadb start
+mariadb -e "CREATE DATABASE IF NOT EXISTS laravelcv; CREATE DATABASE IF NOT EXISTS laravelcv_testing; ALTER USER 'root'@'localhost' IDENTIFIED BY '';"
 
 php artisan migrate --no-interaction --force
 

@@ -52,8 +52,8 @@ npm config set registry https://registry.npmmirror.com
 # 檢查 .env 檔案設定
 cat .env | grep DB_
 
-# 檢查 SQLite 檔案是否存在
-ls -la database/database.sqlite
+# 檢查 MySQL 服務是否執行中
+herd services:list
 
 # 測試資料庫連線
 php artisan tinker
@@ -62,11 +62,8 @@ php artisan tinker
 
 **解決方案**:
 ```bash
-# 建立 SQLite 資料庫檔案
-touch database/database.sqlite
-
-# 設定正確的檔案權限
-chmod 664 database/database.sqlite
+# 建立資料庫
+herd db:create laravelcv
 
 # 執行遷移
 php artisan migrate

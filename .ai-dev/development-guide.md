@@ -6,7 +6,7 @@
 - PHP 8.4 或更高版本
 - Composer
 - Node.js 18+ 和 npm
-- SQLite（開發環境）
+- MySQL 8.4（Herd Pro）
 
 ### 安裝步驟
 
@@ -34,8 +34,9 @@ php artisan key:generate
 
 5. **資料庫設定**
 ```bash
-# 確保 SQLite 資料庫檔案存在
-touch database/database.sqlite
+# 建立應用程式與測試用的資料庫
+herd db:create laravelcv
+herd db:create laravelcv_testing
 
 # 執行資料庫遷移
 php artisan migrate

@@ -104,7 +104,7 @@
 - PHP 8.4+
 - Composer
 - Node.js 18+
-- SQLite (開發) / MySQL (生產)
+- MySQL
 
 ### 主要技術
 - Laravel 13.x

@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Collection;
+use Database\Factories\ProjectFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +17,11 @@ use Illuminate\Support\Facades\Storage;
  * @property int $id 項目ID
  * @property int $user_id 用戶ID
  * @property string $title 項目標題
+ * @property string|null $summary 一句話摘要
  * @property string|null $description 項目描述
+ * @property string|null $role 負責角色
+ * @property array|null $highlights 重點
+ * @property bool $is_published 是否公開顯示
  * @property string|null $thumbnail 縮略圖路徑
  * @property string|null $media_type 多媒體類型
  * @property string|null $media_url 多媒體連結
@@ -33,7 +39,11 @@ use Illuminate\Support\Facades\Storage;
  */
 class Project extends Model
 {
+    /** @use HasFactory<ProjectFactory> */
     use HasFactory;
+
+    /** @var array<string, string> */
+    public const MEDIA_TYPES = ['video' => '影片', 'audio' => '音訊'];
 
     /**
      * 可以批量賦值的屬性
@@ -43,7 +53,10 @@ class Project extends Model
     protected $fillable = [
         'user_id',
         'title',
+        'summary',
         'description',
+        'role',
+        'highlights',
         'thumbnail',
         'media_type',
         'media_url',
@@ -54,6 +67,7 @@ class Project extends Model
         'tags',
         'completion_date',
         'is_featured',
+        'is_published',
         'order',
         'views',
     ];
@@ -64,10 +78,12 @@ class Project extends Model
      * @var array<string, string>
      */
     protected $casts = [
+        'highlights' => 'array',
         'technologies' => 'array',
         'tags' => 'array',
         'completion_date' => 'date',
         'is_featured' => 'boolean',
+        'is_published' => 'boolean',
     ];
 
     /**
@@ -81,6 +97,28 @@ class Project extends Model
     }
 
     /**
+     * Whether any text an employer can see contains the search term.
+     */
+    public function matches(string $search): bool
+    {
+        return collect([$this->title, $this->summary, $this->description, $this->role, $this->category])
+            ->merge($this->highlights ?? [])
+            ->merge($this->technologies ?? [])
+            ->merge($this->tags ?? [])
+            ->contains(fn (?string $value): bool => mb_stripos((string) $value, $search) !== false);
+    }
+
+    /**
+     * The YouTube video id, when the media link is a YouTube video.
+     */
+    public function youtubeId(): ?string
+    {
+        return $this->media_type === 'video' && preg_match('~(?:youtube\.com/watch\?v=|youtu\.be/)([\w-]+)~', (string) $this->media_url, $match)
+            ? $match[1]
+            : null;
+    }
+
+    /**
      * 獲取項目縮略圖的URL
      *
      * @return string
@@ -88,7 +126,7 @@ class Project extends Model
     public function getThumbnailUrl()
     {
         if ($this->thumbnail) {
-            return Storage::url($this->thumbnail);
+            return Storage::disk('public')->url($this->thumbnail);
         }
 
         return null;
@@ -106,33 +144,21 @@ class Project extends Model
     }
 
     /**
-     * 獲取特色項目
-     *
-     * @param  int  $userId
-     * @param  int  $limit
-     * @return Collection
+     * @param  Builder<Project>  $query
      */
-    public static function getFeatured($userId, $limit = 3)
+    #[Scope]
+    protected function published(Builder $query): void
     {
-        return self::where('user_id', $userId)
-            ->where('is_featured', true)
-            ->orderBy('order')
-            ->limit($limit)
-            ->get();
+        $query->where('is_published', true);
     }
 
     /**
-     * 獲取用戶的所有項目
-     *
-     * @param  int  $userId
-     * @return Collection
+     * @param  Builder<Project>  $query
      */
-    public static function getAllForUser($userId)
+    #[Scope]
+    protected function inDisplayOrder(Builder $query): void
     {
-        return self::where('user_id', $userId)
-            ->orderBy('order')
-            ->orderBy('created_at', 'desc')
-            ->get();
+        $query->orderBy('order')->orderByDesc('created_at')->orderByDesc('id');
     }
 
     /**
@@ -154,13 +180,5 @@ class Project extends Model
         $this->increment('views');
 
         return true;
-    }
-
-    /**
-     * 增加項目瀏覽數（舊方法，向後兼容）
-     */
-    public function incrementViews(): void
-    {
-        $this->increment('views');
     }
 }
