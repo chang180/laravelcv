@@ -40,7 +40,7 @@
                     @endunless
                     <div class="mt-3 flex flex-wrap gap-2">
                         @unless ($link->isExpired())
-                            <div x-data="copyable(@js(auth()->user()->name." 的履歷：\n{$link->url()}\n\n把這個網址貼進 ChatGPT 或其他 AI，再附上職缺內容，就能看到逐項比對。連結在 ".$link->expires_at->timezone('Asia/Taipei')->format('n 月 j 日').'前有效。'))">
+                            <div x-data="copyable(@js(auth()->user()->name." 的履歷。想快速知道合不合適，可以把下面這段貼進 ChatGPT 或其他 AI，再附上職缺內容；直接點開連結也能看。\n\n{$link->prompt()}\n\n連結在 ".$link->expires_at->timezone('Asia/Taipei')->format('n 月 j 日').'前有效。'))">
                                 <flux:button size="sm" x-on:click="copy"><span x-text="copied ? '已複製' : '複製給人資的訊息'">複製給人資的訊息</span></flux:button>
                             </div>
                             <flux:button size="sm" variant="ghost" :href="$link->url()" target="_blank">看對方看到的頁面</flux:button>
