@@ -89,7 +89,7 @@
                         <x-copy-line text="php artisan chatgpt:connect {{ auth()->id() }}" class="mt-3" />
                     </div>
                 @endif
-                <p class="mt-6 text-sm text-muted">Anthropic 不開放第三方網站用 Claude 帳號登入。有 Claude 訂閱的話，請改用上面的「連結外部代理」，同樣不需要金鑰。</p>
+                <p class="mt-6 text-sm text-muted">Anthropic 不開放第三方網站用 Claude 帳號登入。Claude 訂閱可以用在上面的「連結外部代理」來維護履歷，但回答面試官仍然需要 API 金鑰。</p>
             @endif
         </section>
 
