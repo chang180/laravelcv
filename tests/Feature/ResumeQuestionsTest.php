@@ -96,6 +96,8 @@ test('其他 AI 服務也能回答，且不送出空的工具清單', function (
 })->with([
     'OpenAI' => [AiProvider::OpenAi, ['key' => 'sk-test'], '{"status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"串接金流 [[2]]"}]}]}'],
     'Gemini' => [AiProvider::Gemini, ['key' => 'sk-test'], '{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"串接金流 [[2]]"}}]}'],
+    'DeepSeek' => [AiProvider::DeepSeek, ['key' => 'sk-test'], '{"choices":[{"finish_reason":"stop","message":{"role":"assistant","reasoning_content":"先看經歷","content":"串接金流 [[2]]"}}]}'],
+    'MiniMax' => [AiProvider::MiniMax, ['key' => 'sk-test'], '{"choices":[{"finish_reason":"stop","message":{"role":"assistant","reasoning_content":"先看經歷","content":"串接金流 [[2]]"}}]}'],
     'ChatGPT' => [AiProvider::ChatGpt, ['client_id' => 'x', 'access_token' => 'a', 'refresh_token' => 'r', 'expires_at' => 4102444800], "data: {\"type\":\"response.completed\",\"response\":{\"output\":[{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"串接金流 [[2]]\"}]}]}}\n\n"],
 ]);
 

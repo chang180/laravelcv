@@ -50,29 +50,15 @@
             <h3 class="text-lg font-bold">網站使用的 AI 服務</h3>
             @if ($credential)
                 <p class="mt-1 text-muted">使用 {{ $credential->provider->label() }}@if ($credential->hint)，金鑰末四碼 {{ $credential->hint }}@endif</p>
-                <form wire:submit="saveModel" class="mt-4 flex flex-wrap items-end gap-3">
-                    @if ($models)
-                        <div class="w-full sm:w-80">
-                            <flux:select wire:model="model" label="模型" description="更換後會開始新的對話。">
-                                @foreach ($models as $id => $name)
-                                    <flux:select.option :value="$id">{{ $name }}</flux:select.option>
-                                @endforeach
-                            </flux:select>
-                        </div>
-                        <flux:button type="submit" variant="primary">儲存模型</flux:button>
-                    @else
-                        <p class="me-3">目前的模型：<span class="font-medium">{{ $credential->model }}</span></p>
-                        <flux:button wire:click="loadModels">更換模型</flux:button>
-                    @endif
-                    <flux:button variant="ghost" wire:click="removeCredential">移除{{ $credential->provider === App\Support\Ai\AiProvider::ChatGpt ? '連結' : '金鑰' }}</flux:button>
-                </form>
-                <flux:error name="model" class="mt-2" />
+                <p class="mt-4">模型：<span class="font-medium">{{ $credential->model }}</span></p>
+                <p class="text-sm text-muted">{{ $credential->provider->pricing() }}</p>
+                <div class="mt-4"><flux:button wire:click="removeCredential">{{ $credential->provider === App\Support\Ai\AiProvider::ChatGpt ? '移除連結' : '移除金鑰' }}</flux:button></div>
             @else
                 <p class="mt-1 text-muted">站內助理、面試官提問和媒合分析都靠它，由你自己的帳號付費。上面的外部代理不能代替。金鑰會加密保存，只用來呼叫你選的服務，你的履歷內容也只會送到那裡。</p>
                 <form wire:submit="saveKey" class="mt-5 flex max-w-xl flex-col gap-5">
-                    <flux:radio.group wire:model.live="provider" label="服務">
+                    <flux:radio.group wire:model.live="provider" label="服務" description="每家都固定使用我們挑的省錢模型，不用自己選。價格是 2027 年 1 月的牌價，實際以各家公告為準。">
                         @foreach ($providers as $option)
-                            <flux:radio :value="$option->value" :label="$option->label()" />
+                            <flux:radio :value="$option->value" :label="$option->label().'，'.$option->model()" :description="$option->pricing()" />
                         @endforeach
                     </flux:radio.group>
                     <flux:input wire:model="apiKey" type="password" label="API 金鑰" autocomplete="off" />
@@ -94,21 +80,23 @@
         </section>
 
         <section class="border-t-2 border-ink pt-5">
-            <h3 class="text-lg font-bold">個人權杖</h3>
-            <p class="mt-1 text-muted">給不支援 OAuth 登入的代理或自動化程式。以 Authorization: Bearer 標頭送出，一年後到期。</p>
+            <details @if ($newToken || $tokens->isNotEmpty() || $errors->has('tokenName')) open @endif>
+            <summary class="cursor-pointer text-lg font-bold hover:text-accent">進階：給自己寫的程式使用</summary>
+            <p class="mt-2 text-muted">用 Claude、ChatGPT、Cursor 等代理的人不需要這個，照上面的步驟登入就好。只有自己寫的程式，或不能跳出登入畫面的工具，才要在這裡產生一組「連線密碼」給它用。拿到的人可以讀取你的履歷，請像密碼一樣保管；一年後到期，也可以隨時停用。</p>
 
             @if ($newToken)
                 <div class="mt-4 border-s-3 border-accent ps-4">
                     <p class="font-medium">現在就複製，離開後不會再顯示。</p>
+                    <p class="text-sm text-muted">在程式裡放進 Authorization: Bearer 標頭，網址用上面「連結外部代理」的那個。</p>
                     <x-copy-line :text="$newToken" class="mt-3" />
                     <div class="mt-3"><flux:button size="sm" wire:click="dismissToken">我已經複製</flux:button></div>
                 </div>
             @endif
 
             <form wire:submit="createToken" class="mt-5 flex max-w-xl flex-col gap-4">
-                <flux:input wire:model="tokenName" label="名稱" placeholder="例如：家裡的自動化" />
-                <flux:checkbox wire:model="tokenCanWrite" label="允許修改" />
-                <div><flux:button type="submit">建立權杖</flux:button></div>
+                <flux:input wire:model="tokenName" label="給哪個程式用" placeholder="例如：家裡的備份程式" />
+                <flux:checkbox wire:model="tokenCanWrite" label="也允許修改履歷" />
+                <div><flux:button type="submit">產生連線密碼</flux:button></div>
             </form>
 
             @if ($tokens->isNotEmpty())
@@ -119,11 +107,12 @@
                                 <p class="font-medium">{{ $token->name }}</p>
                                 <p class="text-sm text-muted">{{ $token->can(App\Support\AgentAccess::WRITE_SCOPE) ? '可修改' : '唯讀' }}，{{ $token->expires_at->format('Y.m.d') }} 到期</p>
                             </div>
-                            <flux:button size="sm" wire:click="revokeToken('{{ $token->id }}')">撤銷</flux:button>
+                            <flux:button size="sm" wire:click="revokeToken('{{ $token->id }}')">停用</flux:button>
                         </li>
                     @endforeach
                 </ul>
             @endif
+            </details>
         </section>
     </div>
 </x-settings.layout>

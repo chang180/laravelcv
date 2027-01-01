@@ -3,6 +3,7 @@
 use App\Livewire\AiSettings;
 use App\Livewire\Assistant;
 use App\Models\User;
+use App\Support\Ai\AiProvider;
 use Illuminate\Support\Facades\Http;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
@@ -12,7 +13,7 @@ test('a key is stored only after the provider accepts it', function () {
     Http::preventStrayRequests();
     Http::fakeSequence('api.anthropic.com/*')
         ->push(['error' => ['message' => 'invalid']], 401)
-        ->push(['data' => [['id' => 'claude-opus-5-6', 'display_name' => 'Claude Opus 5.6']], 'has_more' => false]);
+        ->push(['data' => [['id' => 'claude-opus-5-6', 'display_name' => 'Claude Opus 5.6'], ['id' => 'claude-haiku-5-5', 'display_name' => 'Claude Haiku 5.5']], 'has_more' => false]);
     $user = User::factory()->create();
 
     $page = Livewire::actingAs($user)->test(AiSettings::class)
@@ -27,9 +28,38 @@ test('a key is stored only after the provider accepts it', function () {
         ->assertSet('apiKey', '')
         ->assertSee('9876')
         ->assertDontSee('sk-right-9876');
-    expect($user->aiCredential()->sole()->model)->toBe('claude-opus-5-6');
+    expect($user->aiCredential()->sole()->model)->toBe('claude-haiku-5-5');
 
     $page->call('removeCredential');
+    expect($user->aiCredential()->exists())->toBeFalse();
+});
+
+test('each provider is checked at its own address and uses the model chosen for it', function (string $provider, string $url, string $model) {
+    Http::preventStrayRequests();
+    Http::fake([$url => Http::response(['data' => [['id' => 'expensive-model'], ['id' => $model]]])]);
+    $user = User::factory()->create();
+
+    Livewire::actingAs($user)->test(AiSettings::class)
+        ->assertSee($model)
+        ->set('provider', $provider)->set('apiKey', 'sk-test')->call('saveKey')
+        ->assertHasNoErrors();
+
+    expect($user->aiCredential()->sole()->only('provider', 'model'))->toBe(['provider' => AiProvider::from($provider), 'model' => $model]);
+})->with([
+    'OpenAI' => ['openai', 'api.openai.com/v1/models', 'gpt-6-luna'],
+    'DeepSeek' => ['deepseek', 'api.deepseek.com/models', 'deepseek-flash'],
+    'MiniMax' => ['minimax', 'api.minimax.io/v1/models', 'MiniMax-M3.1-Flash'],
+    'MiniMax China' => ['minimax-cn', 'api.minimaxi.com/v1/models', 'MiniMax-M3.1-Flash'],
+    'Gemini' => ['gemini', 'generativelanguage.googleapis.com/*', 'gemini-3.1-flash-lite'],
+]);
+
+test('a key that cannot use the chosen model is refused instead of using a dearer one', function () {
+    Http::fake(['api.deepseek.com/*' => Http::response(['data' => [['id' => 'deepseek-v4-pro']]])]);
+    $user = User::factory()->create();
+
+    Livewire::actingAs($user)->test(AiSettings::class)
+        ->set('provider', 'deepseek')->set('apiKey', 'sk-test')->call('saveKey')
+        ->assertHasErrors('apiKey');
     expect($user->aiCredential()->exists())->toBeFalse();
 });
 

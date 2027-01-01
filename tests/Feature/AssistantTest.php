@@ -109,7 +109,7 @@ test('金鑰與對話在資料庫中是加密的', function () {
         ->and($user->aiCredential->toArray())->not->toHaveKey('secret');
 });
 
-test('OpenAI 與 Gemini 也能呼叫工具並原樣送回推理內容', function (AiProvider $provider, string $url, string $first, string $second, string $replayed) {
+test('其他服務也能呼叫工具並原樣送回推理內容', function (AiProvider $provider, string $url, string $first, string $second, string $replayed) {
     $user = userWithAi($provider, 'test-model');
     Http::fake([$url => Http::sequence()->push($first)->push($second)]);
 
@@ -131,6 +131,12 @@ test('OpenAI 與 Gemini 也能呼叫工具並原樣送回推理內容', function
         '{"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"call_1","type":"function","extra_content":{"google":{"thought_signature":"sig-1"}},"function":{"name":"update_basics","arguments":"{\"headline\":\"工程師\"}"}}]}}]}',
         '{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"完成"}}]}',
         'sig-1',
+    ],
+    'DeepSeek' => [
+        AiProvider::DeepSeek, 'api.deepseek.com/chat/completions',
+        '{"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":"","reasoning_content":"think-1","tool_calls":[{"id":"call_1","type":"function","function":{"name":"update_basics","arguments":"{\"headline\":\"工程師\"}"}}]}}]}',
+        '{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"完成"}}]}',
+        'think-1',
     ],
 ]);
 

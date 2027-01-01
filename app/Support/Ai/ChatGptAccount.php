@@ -97,7 +97,7 @@ class ChatGptAccount
 
         $secret = $this->secret($tokens, $clientId);
         $models = (new ChatGptClient)->models($secret);
-        $preferred = AiProvider::ChatGpt->preferredModel();
+        $preferred = AiProvider::ChatGpt->model();
 
         return $user->aiCredential()->updateOrCreate([], [
             'provider' => AiProvider::ChatGpt,
