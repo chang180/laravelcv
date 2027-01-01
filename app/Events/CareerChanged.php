@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Events;
+
+use App\Models\User;
+use Illuminate\Broadcasting\PrivateChannel;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
+use Illuminate\Foundation\Events\Dispatchable;
+
+/**
+ * A connected agent saved something, so the pages the user has open can catch up.
+ *
+ * It goes through the user's own WebSocket host and never carries the content itself.
+ * Saving must not fail when that host is down, hence ShouldRescue.
+ */
+class CareerChanged implements ShouldBroadcastNow, ShouldRescue
+{
+    use Dispatchable;
+
+    /**
+     * @param  'notes'|'career'  $section
+     */
+    public function __construct(private readonly User $user, private readonly string $section, private readonly string $agent) {}
+
+    public function broadcastOn(): PrivateChannel
+    {
+        return new PrivateChannel("users.{$this->user->id}");
+    }
+
+    public function broadcastAs(): string
+    {
+        return 'career.changed';
+    }
+
+    /**
+     * @return array{section: string, agent: string}
+     */
+    public function broadcastWith(): array
+    {
+        return ['section' => $this->section, 'agent' => $this->agent];
+    }
+}

@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Events\CareerChanged;
 use App\Models\CareerNote;
 use App\Models\User;
 use App\Support\AgentAccess;
@@ -43,6 +44,10 @@ class SaveMemory extends Tool
         $key = $memory->save($request->all())['id'];
         $changes = $memory->diff();
         $saved = $memory->apply();
+
+        if ($changes !== []) {
+            CareerChanged::dispatch($user, 'notes', AgentAccess::label($user));
+        }
 
         return Response::json([
             'id' => $saved[$key] ?? null,

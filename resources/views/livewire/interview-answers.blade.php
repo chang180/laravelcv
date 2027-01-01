@@ -53,6 +53,13 @@
                             <flux:error name="answers.{{ $topic->value }}" />
                             <p class="ms-auto text-sm text-muted tabular-nums" x-bind:class="[...text].length > {{ CareerNote::MAX_ANSWER_LENGTH }} && 'font-bold text-accent!'"><span x-text="[...text].length">0</span> / {{ CareerNote::MAX_ANSWER_LENGTH }} 字</p>
                         </div>
+                        @if (in_array($topic->value, $conflicts, true))
+                            <div class="bg-surface p-4" role="status">
+                                <p class="font-medium">AI 剛更新了這一題，你還沒儲存的內容保留在上面。</p>
+                                <p class="mt-2 text-sm whitespace-pre-line text-muted">{{ $stored[$topic->value] === '' ? '（已清除）' : $stored[$topic->value] }}</p>
+                                <flux:button size="sm" class="mt-3" wire:click="useStored('{{ $topic->value }}')">改用 AI 的版本</flux:button>
+                            </div>
+                        @endif
                         <div class="flex flex-wrap gap-2">
                             <flux:button type="submit" variant="primary">儲存</flux:button>
                             @if ($hasAssistant)<flux:button variant="ghost" x-on:click="askAssistant()">請助理幫我寫</flux:button>@endif

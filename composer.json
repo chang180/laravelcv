@@ -17,6 +17,7 @@
         "livewire/flux": "^2.0",
         "livewire/volt": "^1.6.7",
         "phpoffice/phpword": "^1.4",
+        "pusher/pusher-php-server": "^7.3",
         "tecnickcom/tcpdf": "^7.0"
     },
     "require-dev": {
